@@ -35,3 +35,6 @@ public/uploads.zip
 .env
 public/all
 
+
+# local logs
+/storage/logs/*.log
