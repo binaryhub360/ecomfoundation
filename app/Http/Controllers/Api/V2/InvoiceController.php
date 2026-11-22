@@ -14,6 +14,14 @@ class InvoiceController extends Controller
     //download invoice
     public function invoice_download($id)
     {
+        // Security (SEC-21): customers may only download their own invoices
+        // (sellers: invoices of their own orders). Checked before any work.
+        $order = Order::where('id', $id)
+            ->where(function ($query) {
+                $query->where('user_id', auth()->user()->id)->orWhere('seller_id', auth()->user()->id);
+            })
+            ->firstOrFail();
+
         if (request()->header('Currency-Code')) {
             $currency_code = request()->header('Currency-Code');
         } else {
@@ -96,13 +104,6 @@ class InvoiceController extends Controller
 
         $config = [];
 
-        // Security (SEC-21): customers may only download their own invoices
-        // (sellers: invoices of their own orders).
-        $order = Order::where('id', $id)
-            ->where(function ($query) {
-                $query->where('user_id', auth()->user()->id)->orWhere('seller_id', auth()->user()->id);
-            })
-            ->firstOrFail();
         return PDF::loadView('backend.invoices.invoice', [
             'order' => $order,
             'font_family' => $font_family,

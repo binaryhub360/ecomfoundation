@@ -11,6 +11,9 @@ services:
       MARIADB_DATABASE: shop_test
     volumes:
       - ./shop.sql:/docker-entrypoint-initdb.d/01-shop.sql:ro
+    # Disposable, RAM-backed data directory: much faster import, clean state each run.
+    tmpfs:
+      - /var/lib/mysql:size=2g
     healthcheck:
       # Ready only after the last table in shop.sql exists (import of the
       # 8.6 MB dump can take several minutes on a Windows bind mount).

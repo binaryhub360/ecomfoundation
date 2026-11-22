@@ -681,7 +681,9 @@ class SearchController extends Controller
                 ->get();
         }
 
-        if (sizeof($keywords) > 0 || sizeof($categories) > 0 || sizeof($products) > 0 || sizeof($shops) > 0  || sizeof($preorder_products) > 0) {
+        // $preorder_products is null when the preorder addon is off; sizeof(null)
+        // threw a TypeError (HTTP 500) whenever nothing else matched.
+        if (sizeof($keywords) > 0 || sizeof($categories) > 0 || sizeof($products) > 0 || sizeof($shops) > 0  || sizeof($preorder_products ?? []) > 0) {
             return view('frontend.partials.search_content', compact('products', 'categories', 'keywords', 'shops', 'preorder_products'));
         }
         return '0';

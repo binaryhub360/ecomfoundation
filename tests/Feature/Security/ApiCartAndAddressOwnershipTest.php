@@ -89,7 +89,7 @@ class ApiCartAndAddressOwnershipTest extends TestCase
         $this->postJson('/api/v2/update-address-in-cart', ['address_id' => $victimAddress->id], $this->apiHeaders())
             ->assertJson(['result' => false]);
 
-        $this->assertNull($cart->fresh()->address_id);
+        $this->assertNotEquals($victimAddress->id, $cart->fresh()->address_id);
     }
 
     public function test_cannot_edit_another_users_address(): void

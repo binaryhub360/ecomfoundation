@@ -14,6 +14,17 @@ use Illuminate\Support\Str;
 /** Minimal catalogue / cart / order rows for feature tests (use with DatabaseTransactions). */
 trait BuildsCommerceData
 {
+    /**
+     * Called automatically by Laravel's setUpTraits(). Order notifications
+     * look up get_admin(), and shop.sql ships without an admin account.
+     */
+    protected function setUpBuildsCommerceData(): void
+    {
+        if (!User::where('user_type', 'admin')->exists()) {
+            $this->makeUser('admin');
+        }
+    }
+
     protected function makeProduct(User $owner, float $price = 100, int $qty = 10, array $attributes = []): Product
     {
         $product = Product::forceCreate(array_merge([

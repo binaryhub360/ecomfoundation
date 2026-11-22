@@ -147,8 +147,16 @@ class ApiOrderAndWalletAuthorizationTest extends TestCase
         $this->assertSame('pending', $order->fresh()->delivery_status);
     }
 
+    private function requireDeliveryBoyAddon(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('orders', 'assign_delivery_boy')) {
+            $this->markTestSkipped('Delivery Boy addon schema (orders.assign_delivery_boy) is not installed.');
+        }
+    }
+
     public function test_delivery_boy_cannot_change_unassigned_order(): void
     {
+        $this->requireDeliveryBoyAddon();
         $order = $this->makeOrder($this->makeUser('customer'), $this->makeUser('seller'));
         Sanctum::actingAs($this->makeUser('delivery_boy'));
 
@@ -160,6 +168,7 @@ class ApiOrderAndWalletAuthorizationTest extends TestCase
 
     public function test_delivery_boy_cannot_flag_unassigned_order_for_cancellation(): void
     {
+        $this->requireDeliveryBoyAddon();
         $order = $this->makeOrder($this->makeUser('customer'), $this->makeUser('seller'));
         Sanctum::actingAs($this->makeUser('delivery_boy'));
 

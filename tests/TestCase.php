@@ -14,6 +14,10 @@ abstract class TestCase extends BaseTestCase
 
     protected function setUp(): void
     {
+        // getBaseURL() and other helpers read these directly from $_SERVER.
+        $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $_SERVER['SERVER_NAME'] = $_SERVER['SERVER_NAME'] ?? 'localhost';
+
         parent::setUp();
 
         // No test may talk to the vendor licence server or a payment gateway.

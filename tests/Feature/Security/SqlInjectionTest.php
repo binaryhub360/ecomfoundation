@@ -35,7 +35,7 @@ class SqlInjectionTest extends TestCase
         $this->post('/aiz-uploader/get_file_by_ids', ['ids' => '1,(SELECT SLEEP(5)),2'])->assertOk();
 
         $this->assertStringNotContainsString(self::PAYLOAD_MARKER, $this->executedSql());
-        $this->assertStringContainsString('FIELD(id, ?, ?)', $this->executedSql());
+        $this->assertMatchesRegularExpression('/FIELD\(id, \?,\s*\?\)/', $this->executedSql());
     }
 
     public function test_uploader_preview_with_no_valid_ids_returns_empty(): void

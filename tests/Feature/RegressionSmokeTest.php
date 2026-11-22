@@ -74,11 +74,15 @@ class RegressionSmokeTest extends TestCase
     public function test_api_login_accepts_correct_password(): void
     {
         $user = $this->makeUser('customer');
+        // The vendor's mobile-app licence gate (PayhereUtility::create_wallet_reference)
+        // is satisfied by a cached activation; seed it so no network call is made.
+        \Illuminate\Support\Facades\Cache::forever('app-activation', 'yes');
 
         $this->postJson('/api/v2/auth/login', [
             'email' => $user->email,
             'password' => 'Password123!',
             'login_by' => 'email',
+            'identity_matrix' => 'test',
         ], $this->apiHeaders())->assertJson(['result' => true]);
     }
 }
