@@ -103,7 +103,7 @@ Route::controller(UpdateController::class)->middleware(['auth', 'admin', 'permis
 });
 
 Route::get('/admin', [AdminController::class, 'admin_dashboard'])->name('admin.dashboard')->middleware(['auth', 'admin', 'prevent-back-history']);
-Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin', 'prevent-back-history']], function () {
+Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin', 'prevent-back-history', 'staff_write_permissions']], function () {
 
     // cyber sources
     Route::controller(CybersourceSettingController::class)->group(function () {
