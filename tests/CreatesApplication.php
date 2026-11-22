@@ -6,6 +6,8 @@ use Illuminate\Contracts\Console\Kernel;
 
 trait CreatesApplication
 {
+    private static bool $securityMigrationsApplied = false;
+
     /**
      * Creates the application.
      *
@@ -15,7 +17,16 @@ trait CreatesApplication
     {
         $app = require __DIR__.'/../bootstrap/app.php';
 
-        $app->make(Kernel::class)->bootstrap();
+        $kernel = $app->make(Kernel::class);
+        $kernel->bootstrap();
+
+        // The base schema comes from shop.sql (loaded into the test database by
+        // docker-compose.test.yml). Apply the hardening migrations once, before
+        // any test opens a transaction (DDL would implicitly commit it).
+        if (!self::$securityMigrationsApplied) {
+            $kernel->call('migrate', ['--path' => 'database/migrations/security', '--force' => true]);
+            self::$securityMigrationsApplied = true;
+        }
 
         return $app;
     }

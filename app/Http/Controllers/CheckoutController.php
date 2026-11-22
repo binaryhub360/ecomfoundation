@@ -356,6 +356,14 @@ class CheckoutController extends Controller
     {
         $combined_order = CombinedOrder::findOrFail($combined_order_id);
 
+        // Security (SEC-15): idempotent. A repeated or replayed "success"
+        // callback for an already-paid order must not re-run the paid
+        // notifications, commission and club point calculation.
+        if ($combined_order->orders->isNotEmpty() && $combined_order->orders->every(fn ($o) => $o->payment_status == 'paid')) {
+            Session::put('combined_order_id', $combined_order_id);
+            return redirect()->route('order_confirmed');
+        }
+
         foreach ($combined_order->orders as $key => $order) {
             $order = Order::findOrFail($order->id);
             $order->payment_status = 'paid';

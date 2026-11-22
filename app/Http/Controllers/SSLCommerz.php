@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\BusinessSetting;
 use Session;
 
-# IF BROWSE FROM LOCAL HOST, KEEP true
+# Security: this used to be hard-coded to true, which disabled TLS
+# certificate verification for every call to SSLCommerz, including the
+# server-side payment validation. Verification is now skipped only when
+# APP_ENV=local.
 if (!defined("SSLCZ_IS_LOCAL_HOST")) {
-    define("SSLCZ_IS_LOCAL_HOST", true);
+    define("SSLCZ_IS_LOCAL_HOST", env('APP_ENV') === 'local');
 }
 
 
@@ -23,18 +26,14 @@ class SSLCommerz
 
     public function __construct()
     {
-        if (Session::has('payment_type')) {
-            # IF SANDBOX TRUE, THEN IT WILL CONNECT WITH SSLCOMMERZ SANDBOX (TEST) SYSTEM
-            if (BusinessSetting::where('type', 'sslcommerz_sandbox')->first()->value == 1) {
-                define("SSLCZ_IS_SANDBOX", true);
-            } else {
-                define("SSLCZ_IS_SANDBOX", false);
-            }
-
-            $this->setSSLCommerzMode((SSLCZ_IS_SANDBOX) ? 1 : 0);
-            $this->store_id = env('SSLCZ_STORE_ID');
-            $this->store_pass = env('SSLCZ_STORE_PASSWD');
-        }
+        // Security (SEC-15): credentials and mode used to be loaded only when
+        // the session held payment_type. The gateway's success callback is a
+        // cross-site POST that usually has no such session, so validation ran
+        // with an empty store password. They are now always loaded.
+        $sandbox = optional(BusinessSetting::where('type', 'sslcommerz_sandbox')->first())->value == 1;
+        $this->setSSLCommerzMode($sandbox ? 1 : 0);
+        $this->store_id = env('SSLCZ_STORE_ID');
+        $this->store_pass = env('SSLCZ_STORE_PASSWD');
         $this->sslc_submit_url = "https://" . $this->sslc_mode . ".sslcommerz.com/gwprocess/v4/api.php";
         $this->sslc_validation_url = "https://" . $this->sslc_mode . ".sslcommerz.com/validator/api/validationserverAPI.php";
     }
@@ -298,6 +297,13 @@ class SSLCommerz
     # VALIDATE SSLCOMMERZ TRANSACTION
     protected function validate($merchant_trans_id, $merchant_trans_amount, $merchant_trans_currency, $post_data)
     {
+        # Fail closed when the store is not configured: an empty store password
+        # would let anyone compute a valid verify_sign.
+        if (empty($this->store_id) || empty($this->store_pass)) {
+            $this->error = "SSLCommerz is not configured";
+            return false;
+        }
+
         # MERCHANT SYSTEM INFO
         if ($merchant_trans_id != "" && $merchant_trans_amount != 0) {
 

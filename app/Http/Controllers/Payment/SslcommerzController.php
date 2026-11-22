@@ -14,6 +14,7 @@ use App\Http\Controllers\SellerPackageController;
 use App\Http\Controllers\SSLCommerz;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\PaymentCallbackGuard;
 use Session;
 use Auth;
 
@@ -101,45 +102,111 @@ class SslcommerzController extends Controller
         }
     }
 
+    /**
+     * Security (SEC-15): this callback used to trust the POST body completely:
+     * value_b (order id / wallet amount / package id) and value_d (user id to
+     * log in as) were applied without asking SSLCommerz whether any payment
+     * happened. Now:
+     *  1. the expected tran_id and amount are rebuilt from server-side data,
+     *  2. the transaction is validated with SSLCommerz (signature + validation
+     *     API, status VALID/VALIDATED, matching tran_id/amount/currency),
+     *  3. each val_id can be applied only once (replay protection),
+     *  4. only then is the payment applied (and, for flows that need a
+     *     session, the payer whose user id is bound into tran_id logged in).
+     */
     public function success(Request $request)
     {
-        //echo "Transaction is Successful";
+        $type = (string) $request->value_c;
+        $userId = (int) $request->value_d;
+
+        $expected = $this->expectedTransaction($type, $request->value_b, $userId);
+        if ($expected === null || !hash_equals($expected['tran_id'], (string) $request->tran_id)) {
+            return $this->rejectCallback();
+        }
 
         $sslc = new SSLCommerz();
-        #Start to received these value from session. which was saved in index function.
-        $tran_id = $request->value_a;
-        #End to received these value from session. which was saved in index function.
-        $payment = json_encode($request->all());
-
-        if (isset($request->value_c)) {
-            if ($request->value_c == 'cart_payment') {
-                return (new CheckoutController)->checkout_done($request->value_b, $payment);
-            } elseif ($request->value_c == 'order_re_payment') {
-                $data['order_id'] = $request->value_b;
-                $data['payment_method'] = 'sslcommerz';
-                Auth::login(User::find($request->value_d));
-                
-                return (new CheckoutController)->orderRePaymentDone($data, $payment);
-            } elseif ($request->value_c == 'wallet_payment') {
-                $data['amount'] = $request->value_b;
-                $data['payment_method'] = 'sslcommerz';
-                Auth::login(User::find($request->value_d));
-
-                return (new WalletController)->wallet_payment_done($data, $payment);
-            } elseif ($request->value_c == 'customer_package_payment') {
-                $data['customer_package_id'] = $request->value_b;
-                $data['payment_method'] = 'sslcommerz';
-                Auth::login(User::find($request->value_d));
-
-                return (new CustomerPackageController)->purchase_payment_done($data, $payment);
-            } elseif ($request->value_c == 'seller_package_payment') {
-                $data['seller_package_id'] = $request->value_b;
-                $data['payment_method'] = 'sslcommerz';
-                Auth::login(User::find($request->value_d));
-
-                return (new SellerPackageController)->purchase_payment_done(json_decode($request->value_b), $payment);
-            }
+        if ($sslc->orderValidate($expected['tran_id'], $expected['amount'], 'BDT', $request->all()) !== true) {
+            return $this->rejectCallback();
         }
+
+        if (!app(PaymentCallbackGuard::class)->claim('sslcommerz', (string) $request->val_id, $type, $userId ?: null, $expected['amount'])) {
+            flash(translate('This payment has already been processed'))->warning();
+            return redirect()->route('home');
+        }
+
+        $payment = json_encode($request->all());
+        $data['payment_method'] = 'sslcommerz';
+
+        switch ($type) {
+            case 'cart_payment':
+                return (new CheckoutController)->checkout_done($expected['record']->id, $payment);
+            case 'order_re_payment':
+                $data['order_id'] = $expected['record']->id;
+                Auth::login($expected['user']);
+                return (new CheckoutController)->orderRePaymentDone($data, $payment);
+            case 'wallet_payment':
+                $data['amount'] = $expected['amount'];
+                Auth::login($expected['user']);
+                return (new WalletController)->wallet_payment_done($data, $payment);
+            case 'customer_package_payment':
+                $data['customer_package_id'] = $expected['record']->id;
+                Auth::login($expected['user']);
+                return (new CustomerPackageController)->purchase_payment_done($data, $payment);
+            case 'seller_package_payment':
+                Auth::login($expected['user']);
+                return (new SellerPackageController)->purchase_payment_done(json_decode($expected['record']->id), $payment);
+        }
+
+        return $this->rejectCallback();
+    }
+
+    /**
+     * Rebuilds the tran_id and amount that pay() sent to SSLCommerz, using only
+     * server-side records. Returns null when the referenced record is invalid.
+     */
+    private function expectedTransaction(string $type, $valueB, int $userId): ?array
+    {
+        $userTranId = substr(md5((string) $userId), 0, 10);
+        $user = $userId > 0 ? User::find($userId) : null;
+
+        switch ($type) {
+            case 'cart_payment':
+                $combined = CombinedOrder::find((int) $valueB);
+                return $combined ? [
+                    'tran_id' => substr(md5((string) $combined->id), 0, 10),
+                    'amount' => (float) $combined->grand_total,
+                    'record' => $combined,
+                    'user' => null,
+                ] : null;
+            case 'order_re_payment':
+                $order = Order::find((int) $valueB);
+                return ($order && $user && (int) $order->user_id === $user->id) ? [
+                    'tran_id' => $userTranId, 'amount' => (float) $order->grand_total, 'record' => $order, 'user' => $user,
+                ] : null;
+            case 'wallet_payment':
+                $amount = (float) $valueB;
+                return ($user && $amount > 0) ? [
+                    'tran_id' => $userTranId, 'amount' => $amount, 'record' => null, 'user' => $user,
+                ] : null;
+            case 'customer_package_payment':
+                $package = CustomerPackage::find((int) $valueB);
+                return ($package && $user) ? [
+                    'tran_id' => $userTranId, 'amount' => (float) $package->amount, 'record' => $package, 'user' => $user,
+                ] : null;
+            case 'seller_package_payment':
+                $package = SellerPackage::find((int) $valueB);
+                return ($package && $user) ? [
+                    'tran_id' => $userTranId, 'amount' => (float) $package->amount, 'record' => $package, 'user' => $user,
+                ] : null;
+        }
+
+        return null;
+    }
+
+    private function rejectCallback()
+    {
+        flash(translate('Payment could not be verified'))->error();
+        return redirect()->route('home');
     }
 
     public function fail(Request $request)
