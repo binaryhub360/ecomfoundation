@@ -40,61 +40,77 @@ class RouteServiceProvider extends ServiceProvider
    */
   public function map()
   {
-    //$this->mapApiRoutes();
+    // Security: the application used to switch from "installer only" to
+    // "full application" routing by having the installer overwrite this
+    // file at runtime. If that copy failed, the unauthenticated installer
+    // stayed reachable (it can write .env and create a Super Admin).
+    // Routing is now decided by an explicit installed flag instead, and the
+    // installer routes are never mapped once the application is installed.
+    if (!self::isInstalled()) {
+      $this->mapInstallRoutes();
+      return;
+    }
 
-    //$this->mapApiSellerRoutes();
+    $this->mapApiRoutes();
 
-    //$this->mapAdminRoutes();
+    $this->mapApiSellerRoutes();
 
-    //$this->mapSellerRoutes();
+    $this->mapAdminRoutes();
 
-    //$this->mapAffiliateRoutes();
+    $this->mapSellerRoutes();
 
-    //$this->mapRefundRoutes();
+    $this->mapAffiliateRoutes();
 
-    //$this->mapClubPointsRoutes();
+    $this->mapRefundRoutes();
 
-    //$this->mapOtpRoutes();
+    $this->mapClubPointsRoutes();
 
-    //$this->mapOfflinePaymentRoutes();
+    $this->mapOtpRoutes();
 
-    //$this->mapAfricanPaymentGatewayRoutes();
+    $this->mapOfflinePaymentRoutes();
 
-    //$this->mapPaytmRoutes();
+    $this->mapAfricanPaymentGatewayRoutes();
 
-    //$this->mapPosRoutes();
+    $this->mapPaytmRoutes();
 
-    //$this->mapSellerPackageRoutes();
+    $this->mapPosRoutes();
 
-    //$this->mapDeliveryBoyRoutes();
+    $this->mapSellerPackageRoutes();
 
-    //$this->mapAuctionRoutes();
+    $this->mapDeliveryBoyRoutes();
 
-    //$this->mapWholesaleRoutes();
+    $this->mapAuctionRoutes();
 
-    //$this->mapPreorderRoutes();
+    $this->mapWholesaleRoutes();
 
-    //$this->mapCybersourceRoutes();
+    $this->mapPreorderRoutes();
 
-    //$this->mapGstRoutes();
+    $this->mapCybersourceRoutes();
 
-    //$this->mapShiprocketRoutes();
+    $this->mapGstRoutes();
 
-    //$this->mapSteadfastRoutes();
+    $this->mapShiprocketRoutes();
 
-    //$this->mapPathaoRoutes();
+    $this->mapSteadfastRoutes();
 
-    //$this->mapKnetRoutes();
+    $this->mapPathaoRoutes();
 
-    //$this->mapUddoktapayRoutes();
+    $this->mapKnetRoutes();
 
-    //$this->mapRedxRoutes();
+    $this->mapUddoktapayRoutes();
 
-    //$this->mapWebRoutes();
+    $this->mapRedxRoutes();
+    
+    $this->mapWebRoutes();
+  }
 
-    $this->mapInstallRoutes();
-
-    //$this->mapUpdateRoutes();
+  /**
+   * The application counts as installed when APP_INSTALLED=true is set or
+   * the installer has written the storage/installed marker file.
+   */
+  public static function isInstalled(): bool
+  {
+    return (bool) config('app.installed') || file_exists(storage_path('installed'));
   }
 
   /**
@@ -380,6 +396,7 @@ class RouteServiceProvider extends ServiceProvider
        ->group(base_path('routes/api.php'));
   }
 
+
   /**
    * Define the "b2b" routes for the application.
    *
@@ -406,35 +423,35 @@ class RouteServiceProvider extends ServiceProvider
         });
     }
 
-     /**
-     * Define the "GST System" routes for the application.
-     *
-     * These routes all receive session state, CSRF protection, etc.
-     *
-     * @return void
-     */
-    protected function mapGstRoutes()
-    {
-      Route::middleware('web')
-        ->namespace($this->namespace)
-        ->group(base_path('routes/gst.php'));
-    }
+  /**
+   * Define the "GST System" routes for the application.
+   *
+   * These routes all receive session state, CSRF protection, etc.
+   *
+   * @return void
+   */
+  protected function mapGstRoutes()
+  {
+    Route::middleware('web')
+       ->namespace($this->namespace)
+       ->group(base_path('routes/gst.php'));
+  }
 
-    /**
-     * Define the "Shiprocket System" routes for the application.
-     *
-     * These routes all receive session state, CSRF protection, etc.
-     *
-     * @return void
-     */
-    protected function mapShiprocketRoutes()
-    {
-      Route::middleware('web')
-        ->namespace($this->namespace)
-        ->group(base_path('routes/shiprocket.php'));
-    }
+  /**
+   * Define the "Shiprocket System" routes for the application.
+   *
+   * These routes all receive session state, CSRF protection, etc.
+   *
+   * @return void
+   */
+  protected function mapShiprocketRoutes()
+  {
+    Route::middleware('web')
+       ->namespace($this->namespace)
+       ->group(base_path('routes/shiprocket.php'));
+  }
 
-    /**
+  /**
    * Define the "Steadfast System" routes for the application.
    *
    * These routes all receive session state, CSRF protection, etc.
@@ -476,7 +493,7 @@ class RouteServiceProvider extends ServiceProvider
        ->group(base_path('routes/knet.php'));
   }
 
-    /**
+  /**
    * Define the "Uddoktapay" routes for the application.
    *
    * These routes all receive session state, CSRF protection, etc.
@@ -489,7 +506,7 @@ class RouteServiceProvider extends ServiceProvider
        ->namespace($this->namespace)
        ->group(base_path('routes/uddoktapay.php'));
   }
-
+  
     /**
    * Define the "Redx System" routes for the application.
    *

@@ -38,3 +38,5 @@ public/all
 
 # local logs
 /storage/logs/*.log
+/storage/installed
+/.phpunit.cache

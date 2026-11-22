@@ -40,6 +40,17 @@ class RouteServiceProvider extends ServiceProvider
    */
   public function map()
   {
+    // Security: the application used to switch from "installer only" to
+    // "full application" routing by having the installer overwrite this
+    // file at runtime. If that copy failed, the unauthenticated installer
+    // stayed reachable (it can write .env and create a Super Admin).
+    // Routing is now decided by an explicit installed flag instead, and the
+    // installer routes are never mapped once the application is installed.
+    if (!self::isInstalled()) {
+      $this->mapInstallRoutes();
+      return;
+    }
+
     $this->mapApiRoutes();
 
     $this->mapApiSellerRoutes();
@@ -91,10 +102,15 @@ class RouteServiceProvider extends ServiceProvider
     $this->mapRedxRoutes();
     
     $this->mapWebRoutes();
+  }
 
-    // $this->mapInstallRoutes();
-
-    // $this->mapUpdateRoutes();
+  /**
+   * The application counts as installed when APP_INSTALLED=true is set or
+   * the installer has written the storage/installed marker file.
+   */
+  public static function isInstalled(): bool
+  {
+    return (bool) config('app.installed') || file_exists(storage_path('installed'));
   }
 
   /**

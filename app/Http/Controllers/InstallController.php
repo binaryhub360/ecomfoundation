@@ -15,6 +15,23 @@ use ZipArchive;
 
 class InstallController extends Controller
 {
+    /**
+     * .env keys the database step may write. Anything else is ignored.
+     */
+    private const DB_ENV_KEYS = ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'];
+
+    public function __construct()
+    {
+        // Defence in depth: even if the install routes are ever mapped on an
+        // installed application, every installer action refuses to run.
+        $this->middleware(function ($request, $next) {
+            if (\App\Providers\RouteServiceProvider::isInstalled()) {
+                abort(404);
+            }
+            return $next($request);
+        });
+    }
+
     public function step0() {
         $this->writeEnvironmentFile('APP_URL', URL::to('/'));
         return view('installation.step0');
@@ -23,7 +40,9 @@ class InstallController extends Controller
     public function step1() {
         $permission['curl_enabled']           = function_exists('curl_version');
         $permission['db_file_write_perm']     = is_writable(base_path('.env'));
-        $permission['routes_file_write_perm'] = is_writable(base_path('app/Providers/RouteServiceProvider.php'));
+        // The installer now writes storage/installed instead of overwriting
+        // the route provider source file.
+        $permission['routes_file_write_perm'] = is_writable(storage_path());
         return view('installation.step1', compact('permission'));
     }
 
@@ -85,10 +104,11 @@ class InstallController extends Controller
         //Assign Super-Admin Role
         $user->assignRole(['Super Admin']);
 
-        $previousRouteServiceProvier = base_path('app/Providers/RouteServiceProvider.php');
-        $newRouteServiceProvier      = base_path('app/Providers/RouteServiceProvider.txt');
-        copy($newRouteServiceProvier, $previousRouteServiceProvier);
-        //sleep(5);
+        // Mark the application as installed. This switches routing to the full
+        // application and permanently disables the installer.
+        if (file_put_contents(storage_path('installed'), date('c')) === false) {
+            abort(500, 'Could not write storage/installed. Set APP_INSTALLED=true in .env to finish the installation.');
+        }
 
         if (Session::has('purchase_code')) {
             $business_settings = new BusinessSetting;
@@ -105,7 +125,10 @@ class InstallController extends Controller
         if(self::check_database_connection($request->DB_HOST, $request->DB_DATABASE, $request->DB_USERNAME, $request->DB_PASSWORD)) {
             $path = base_path('.env');
             if (file_exists($path)) {
-                foreach ($request->types as $type) {
+                foreach ((array) $request->types as $type) {
+                    if (!in_array($type, self::DB_ENV_KEYS, true)) {
+                        continue;
+                    }
                     $this->writeEnvironmentFile($type, $request[$type]);
                 }
                 return redirect('step4');
@@ -151,6 +174,10 @@ class InstallController extends Controller
     public function writeEnvironmentFile($type, $val) {
         $path = base_path('.env');
         if (file_exists($path)) {
+            // Reject values that could inject extra .env lines or break quoting.
+            if (!preg_match('/^[A-Z][A-Z0-9_]*$/', (string) $type) || preg_match('/[\r\n"\\\\]/', (string) $val)) {
+                abort(422, 'Invalid environment value.');
+            }
             $val = '"'.trim($val).'"';
             if(is_numeric(strpos(file_get_contents($path), $type)) && strpos(file_get_contents($path), $type) >= 0){
                 file_put_contents($path, str_replace(

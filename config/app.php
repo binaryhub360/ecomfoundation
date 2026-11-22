@@ -133,6 +133,12 @@ return [
     'system_key' => env('SYSTEM_KEY'),
 
     /*
+    | Set APP_INSTALLED=true on every installed deployment. When false and no
+    | storage/installed marker exists, only the installer routes are mapped.
+    */
+    'installed' => env('APP_INSTALLED', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Autoloaded Service Providers
     |--------------------------------------------------------------------------
