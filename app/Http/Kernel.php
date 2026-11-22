@@ -73,6 +73,7 @@ class Kernel extends HttpKernel
         'app_language' => AppLanguage::class,
         'app_user_unbanned' => IsAppUserUnbanned::class,
         'api_user_type' => \App\Http\Middleware\EnsureApiUserType::class,
+        'api_cart_owner' => \App\Http\Middleware\ResolveApiCartOwner::class,
         'admin' => IsAdmin::class,
         'isPreorder' => isPreorder::class,
         'seller' => IsSeller::class,

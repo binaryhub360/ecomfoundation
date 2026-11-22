@@ -44,8 +44,9 @@ class OrderController extends Controller
 
         $user = User::find(auth()->user()->id);
 
-        $address = Address::where('id', $cartItems->first()->address_id)->first();
-        $billing_address = Address::where('id', $cartItems->first()->billing_address)->first();
+        // Security (SEC-21): only the caller's own addresses may be used.
+        $address = Address::where('id', $cartItems->first()->address_id)->where('user_id', $user->id)->first();
+        $billing_address = Address::where('id', $cartItems->first()->billing_address)->where('user_id', $user->id)->first();
         $shippingAddress = [];
         if ($address != null) {
             $shippingAddress['name']        = $user->name;

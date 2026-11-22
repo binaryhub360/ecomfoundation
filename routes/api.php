@@ -71,6 +71,9 @@ Route::group(['prefix' => 'v2', 'middleware' => ['app_language']], function () {
         });
     });
 
+    // Security (SEC-19/SEC-20): user_id is taken from the bearer token only;
+    // see App\Http\Middleware\ResolveApiCartOwner.
+    Route::middleware('api_cart_owner')->group(function () {
     Route::apiResource('carts', CartController::class)->only('destroy');
     Route::controller(CartController::class)->group(function () {
         Route::post('cart-summary', 'summary');
@@ -104,6 +107,7 @@ Route::group(['prefix' => 'v2', 'middleware' => ['app_language']], function () {
         Route::post('update-address-in-cart', 'updateAddressInCart');
         Route::post('update-shipping-type-in-cart', 'updateShippingTypeInCart');
     });
+    }); // end api_cart_owner
 
     Route::get('payment-types', [PaymentTypesController::class, 'getList']);
 

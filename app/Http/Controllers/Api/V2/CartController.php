@@ -12,13 +12,30 @@ use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
+    /**
+     * Security (SEC-20): cart rows addressed by id must belong to the caller
+     * (authenticated user, or the guest's own temp_user_id).
+     */
+    private function ownedCart(Request $request, $cartId): ?Cart
+    {
+        $cart = Cart::find($cartId);
+        if ($cart == null) {
+            return null;
+        }
+        if ($request->user_id != null) {
+            return (int) $cart->user_id === (int) $request->user_id ? $cart : null;
+        }
+        $tempUserId = (string) $request->temp_user_id;
+        return ($tempUserId !== '' && hash_equals((string) $cart->temp_user_id, $tempUserId)) ? $cart : null;
+    }
+
     public function summary(Request $request)
     {
         // $user  = auth()->user();
         $user  = $request->user_id != null ? User::where('id', $request->user_id)->first() : null;
         $items = ($user != null) ?
                 Cart::where('user_id', $user->id)->active()->get() :
-                ($request->has('temp_user_id') ? Cart::where('temp_user_id', $request->temp_user_id)->active()->get() : [] );
+                ($request->temp_user_id != null ? Cart::where('temp_user_id', $request->temp_user_id)->active()->get() : collect());
 
         if ($items->isEmpty()) {
             return response()->json([
@@ -275,7 +292,7 @@ class CartController extends Controller
     }
     public function changeQuantity(Request $request)
     {
-        $cart = Cart::find($request->id);
+        $cart = $this->ownedCart($request, $request->id);
         if ($cart != null) {
             $product = Product::find($cart->product_id);
             if ($product->auction_product == 1) {
@@ -303,7 +320,10 @@ class CartController extends Controller
         if (!empty($cart_ids)) {
             $i = 0;
             foreach ($cart_ids as $cart_id) {
-                $cart_item = Cart::where('id', $cart_id)->first();
+                $cart_item = $this->ownedCart($request, $cart_id);
+                if ($cart_item == null) {
+                    return response()->json(['result' => false, 'message' => translate('Something went wrong')], 200);
+                }
                 $product = Product::where('id', $cart_item->product_id)->first();
 
                 if ($product->min_qty > $cart_quantities[$i]) {
@@ -333,9 +353,13 @@ class CartController extends Controller
         }
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        Cart::destroy($id);
+        $cart = $this->ownedCart($request, $id);
+        if ($cart == null) {
+            return response()->json(['result' => false, 'message' => translate('Something went wrong')], 200);
+        }
+        $cart->delete();
         return response()->json(['result' => true, 'message' => translate('Product is successfully removed from your cart')], 200);
     }
 
@@ -356,7 +380,11 @@ class CartController extends Controller
         $temp_user_id = $request->temp_user_id;
         $carts  = ($user_id != null) ?
                     Cart::where('user_id', $user_id)->get() :
-                    ($temp_user_id != null ? Cart::where('temp_user_id', $temp_user_id)->get() : [] );
+                    ($temp_user_id != null ? Cart::where('temp_user_id', $temp_user_id)->get() : collect());
+
+        if ($carts->isEmpty()) {
+            return response()->json(['result' => false, 'message' => translate('Cart is empty')]);
+        }
 
         $carts->toQuery()->update(['status' => 0]);
         if($product_ids != null){

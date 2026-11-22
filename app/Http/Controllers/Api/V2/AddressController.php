@@ -41,9 +41,15 @@ class AddressController extends Controller
         ]);
     }
 
+    /** Security (SEC-21): address ids from the request must belong to the caller. */
+    private function ownAddressOrFail($id): Address
+    {
+        return Address::where('id', $id)->where('user_id', auth()->user()->id)->firstOrFail();
+    }
+
     public function updateShippingAddress(Request $request)
     {
-        $address = Address::find($request->id);
+        $address = $this->ownAddressOrFail($request->id);
         $address->address = $request->address;
         $address->country_id = $request->country_id;
         if ($request->country_id && !$request->state_id && $request->country_id != $address->country_id) {
@@ -65,7 +71,7 @@ class AddressController extends Controller
 
     public function updateShippingAddressLocation(Request $request)
     {
-        $address = Address::find($request->id);
+        $address = $this->ownAddressOrFail($request->id);
         $address->latitude = $request->latitude;
         $address->longitude = $request->longitude;
         $address->save();
@@ -97,7 +103,7 @@ class AddressController extends Controller
     {
        
 
-        $address = Address::find($request->id);
+        $address = $this->ownAddressOrFail($request->id);
         if($request->set_billing){
             Address::where('user_id', auth()->user()->id)->update(['set_billing' => 0]);
             $address->set_billing = 1;
@@ -130,9 +136,19 @@ class AddressController extends Controller
                     'message' => translate('Please add shipping address.')
                 ]);
             }
+            // Security (SEC-21): both addresses must belong to the caller.
+            $shippingAddress = $authUser->addresses()->where('id', $request->address_id)->first();
+            $billingOk = $request->billing_address_id == null
+                || $authUser->addresses()->where('id', $request->billing_address_id)->exists();
+            if ($shippingAddress == null || !$billingOk) {
+                return response()->json([
+                    'result' => false,
+                    'message' => translate('Please add shipping address.')
+                ]);
+            }
             Cart::where('user_id', $authUser->id)->active()->update(['address_id' => $request->address_id, 'billing_address' => $request->billing_address_id]);
-             $shipping_info['country_id'] = $authUser->addresses()->where('id', $request->address_id)->first()->country_id;
-             $shipping_info['city_id'] = $authUser->addresses()->where('id', $request->address_id)->first()->city_id;
+             $shipping_info['country_id'] = $shippingAddress->country_id;
+             $shipping_info['city_id'] = $shippingAddress->city_id;
             $shipping_info['address_id'] = $request->address_id;
             return response()->json([
                 'result' => true,
