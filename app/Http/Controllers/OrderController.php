@@ -13,7 +13,10 @@ use App\Models\CouponUsage;
 use App\Models\Coupon;
 use App\Models\User;
 use App\Models\CombinedOrder;
+use App\Models\ProductStock;
 use App\Models\SmsTemplate;
+use App\Exceptions\OrderPlacementFailed;
+use Illuminate\Support\Facades\DB;
 use Auth;
 use Illuminate\Support\Str;
 use Mail;
@@ -191,6 +194,12 @@ class OrderController extends Controller
             $billingAddress = $shippingAddress;
         }
 
+        // Security (SEC-31): the whole order (combined order, orders, details,
+        // stock, coupon usage, invoice numbers) is written in one transaction,
+        // so a failure part-way no longer leaves orphan orders or stock that
+        // was decremented for earlier items.
+        DB::beginTransaction();
+
         $combined_order = new CombinedOrder;
         $combined_order->user_id = Auth::user()->id;
         $combined_order->shipping_address = json_encode($shippingAddress);
@@ -246,13 +255,17 @@ class OrderController extends Controller
                 $product_variation = $cartItem['variation'];
 
                 $product_stock = $product->stocks->where('variant', $product_variation)->first();
-                if ($product->digital != 1 && $cartItem['quantity'] > $product_stock->qty) {
-                    flash(translate('The requested quantity is not available for ') . $product->getTranslation('name'))->warning();
-                    $order->delete();
-                    return redirect()->route('cart')->send();
-                } elseif ($product->digital != 1) {
-                    $product_stock->qty -= $cartItem['quantity'];
-                    $product_stock->save();
+                if ($product->digital != 1) {
+                    // Security (SEC-31): atomic, conditional decrement. Two
+                    // concurrent checkouts can no longer both take the last unit.
+                    $decremented = $product_stock ? ProductStock::where('id', $product_stock->id)
+                        ->where('qty', '>=', (int) $cartItem['quantity'])
+                        ->decrement('qty', (int) $cartItem['quantity']) : 0;
+
+                    if ($decremented !== 1) {
+                        DB::rollBack();
+                        throw new OrderPlacementFailed(translate('The requested quantity is not available for ') . $product->getTranslation('name'));
+                    }
                 }
 
                 $order_detail = new OrderDetail;
@@ -361,8 +374,11 @@ class OrderController extends Controller
 
                 $prefix = 'INV-' . date('m') . date('y');
 
+                // Locked inside the order transaction so concurrent checkouts
+                // cannot read the same last serial and duplicate a number.
                 $lastOrder = Order::where('invoice_number', 'like', $prefix . '%')
                     ->orderBy('id', 'desc')
+                    ->lockForUpdate()
                     ->first();
 
                 if ($lastOrder && $lastOrder->invoice_number) {
@@ -386,6 +402,8 @@ class OrderController extends Controller
         }
 
         $combined_order->save();
+
+        DB::commit();
 
         $request->session()->put('combined_order_id', $combined_order->id);
         if(get_setting('facebook_pixel_capi') == 1){

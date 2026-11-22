@@ -82,6 +82,10 @@ class OrderController extends Controller
             $billingAddress = $shippingAddress;
         }
 
+        // Security (SEC-31): one transaction for the whole order (nested as a
+        // savepoint when called from the wallet payment transaction).
+        DB::beginTransaction();
+
         $combined_order = new CombinedOrder;
         $combined_order->user_id = $user->id;
         $combined_order->shipping_address = json_encode($shippingAddress);
@@ -136,17 +140,22 @@ class OrderController extends Controller
                 $product_variation = $cartItem['variation'];
 
                 $product_stock = $product->stocks->where('variant', $product_variation)->first();
-                if ($product->digital != 1 && $cartItem['quantity'] > $product_stock->qty) {
-                    $order->delete();
-                    $combined_order->delete();
-                    return response()->json([
-                        'combined_order_id' => 0,
-                        'result' => false,
-                        'message' => translate('The requested quantity is not available for ') . $product->name
-                    ]);
-                } elseif ($product->digital != 1) {
-                    $product_stock->qty -= $cartItem['quantity'];
-                    $product_stock->save();
+                if ($product->digital != 1) {
+                    // Security (SEC-31): atomic, conditional decrement; on
+                    // failure everything written so far is rolled back
+                    // (previously stock taken for earlier items was lost).
+                    $decremented = $product_stock ? \App\Models\ProductStock::where('id', $product_stock->id)
+                        ->where('qty', '>=', (int) $cartItem['quantity'])
+                        ->decrement('qty', (int) $cartItem['quantity']) : 0;
+
+                    if ($decremented !== 1) {
+                        DB::rollBack();
+                        return response()->json([
+                            'combined_order_id' => 0,
+                            'result' => false,
+                            'message' => translate('The requested quantity is not available for ') . $product->name
+                        ]);
+                    }
                 }
 
                 $order_detail = new OrderDetail;
@@ -259,6 +268,8 @@ class OrderController extends Controller
         $combined_order->save();
 
         Cart::where('user_id', auth()->user()->id)->active()->delete();
+
+        DB::commit();
 
         if (
             $request->payment_type == 'cash_on_delivery'
