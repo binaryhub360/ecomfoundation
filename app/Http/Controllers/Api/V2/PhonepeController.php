@@ -221,10 +221,14 @@ class PhonepeController extends Controller
 
     public function getPhonePayCredentials()
     {
+        // Security (SEC-26): this public endpoint used to return the PhonePe
+        // client secret. A secret shipped to clients is no longer secret;
+        // only public identifiers are returned. All secret-bearing PhonePe
+        // calls must happen server-side. Rotate PHONEPE_CLIENT_SECRET if this
+        // endpoint was ever reachable in production.
         $credentials = [
             'mode' => get_setting('phonepe_sandbox') ? "SANDBOX" : "PRODUCTION",
             'client_id' => env('PHONEPE_CLIENT_ID'),
-            'client_secret' => env('PHONEPE_CLIENT_SECRET'),
             'client_version' => env('PHONEPE_CLIENT_VERSION'),
         ];
         return response()->json($credentials);
