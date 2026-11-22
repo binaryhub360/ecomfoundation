@@ -253,7 +253,7 @@ Route::group(['prefix' => 'v2', 'middleware' => ['app_language']], function () {
     });
 
     Route::get('refund-request/reason', 'App\Http\Controllers\Api\V2\RefundRequestController@reasonList');
-    Route::get('refund-request/details/{id}', 'App\Http\Controllers\Api\V2\RefundRequestController@details');
+    Route::get('refund-request/details/{id}', 'App\Http\Controllers\Api\V2\RefundRequestController@details')->middleware('auth:sanctum');
     Route::get('payment-info/list', 'App\Http\Controllers\Api\V2\PaymentInformationController@list')->middleware('auth:sanctum');
     Route::post('payment-info/store', 'App\Http\Controllers\Api\V2\PaymentInformationController@store')->middleware('auth:sanctum');
     Route::post('payment-info/update/{id}', 'App\Http\Controllers\Api\V2\PaymentInformationController@update')->middleware('auth:sanctum');
@@ -392,7 +392,7 @@ Route::group(['prefix' => 'v2', 'middleware' => ['app_language']], function () {
     Route::get('phonepe/payment/pay', 'App\Http\Controllers\Api\V2\PhonepeController@pay');
     Route::get('/phonepe-credentials', 'App\Http\Controllers\Api\V2\PhonepeController@getPhonePayCredentials')->name('api.phonepe.credentials');
 
-    Route::post('offline/payment/submit', 'App\Http\Controllers\Api\V2\OfflinePaymentController@submit')->name('api.offline.payment.submit');
+    Route::post('offline/payment/submit', 'App\Http\Controllers\Api\V2\OfflinePaymentController@submit')->name('api.offline.payment.submit')->middleware('auth:sanctum');
 
 
     Route::controller(BlogController::class)->group(function () {

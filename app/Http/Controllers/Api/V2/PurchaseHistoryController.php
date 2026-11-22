@@ -100,7 +100,8 @@ class PurchaseHistoryController extends Controller
             ]);
         }
 
-        $order = Order::findOrFail($id);
+        // Security (SEC-21): only re-order the caller's own orders.
+        $order = Order::where('id', $id)->where('user_id', auth()->user()->id)->firstOrFail();
 
         $data['user_id'] = $user_id;
         foreach ($order->orderDetails as $key => $orderDetail) {

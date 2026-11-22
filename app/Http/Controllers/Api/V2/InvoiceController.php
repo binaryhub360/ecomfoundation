@@ -96,7 +96,13 @@ class InvoiceController extends Controller
 
         $config = [];
 
-        $order = Order::findOrFail($id);
+        // Security (SEC-21): customers may only download their own invoices
+        // (sellers: invoices of their own orders).
+        $order = Order::where('id', $id)
+            ->where(function ($query) {
+                $query->where('user_id', auth()->user()->id)->orWhere('seller_id', auth()->user()->id);
+            })
+            ->firstOrFail();
         return PDF::loadView('backend.invoices.invoice', [
             'order' => $order,
             'font_family' => $font_family,

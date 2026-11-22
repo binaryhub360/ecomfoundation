@@ -163,9 +163,16 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product)
     {
+        // Security (SEC-24): any token could update any product (including
+        // admin products) and set ownership/approval fields.
+        if ((int) $product->user_id !== (int) auth()->user()->id) {
+            return $this->failed(translate('This product is not yours.'));
+        }
+
         //Product
         $product = $this->productService->update($request->except([
-            '_token', 'sku', 'choice', 'tax_id', 'tax', 'tax_type', 'flash_deal_id', 'flash_discount', 'flash_discount_type'
+            '_token', 'sku', 'choice', 'tax_id', 'tax', 'tax_type', 'flash_deal_id', 'flash_discount', 'flash_discount_type',
+            'user_id', 'added_by', 'approved', 'num_of_sale', 'rating'
         ]), $product);
 
         //Product Stock

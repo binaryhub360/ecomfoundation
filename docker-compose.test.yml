@@ -12,10 +12,13 @@ services:
     volumes:
       - ./shop.sql:/docker-entrypoint-initdb.d/01-shop.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysql -uroot -ptest -e 'SELECT 1 FROM shop_test.users LIMIT 1'"]
-      interval: 5s
+      # Ready only after the last table in shop.sql exists (import of the
+      # 8.6 MB dump can take several minutes on a Windows bind mount).
+      test: ["CMD-SHELL", "mysql -uroot -ptest -N -e \"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='shop_test' AND table_name='zones'\" | grep -q 1"]
+      interval: 10s
       timeout: 5s
-      retries: 60
+      retries: 180
+      start_period: 30s
 
   app:
     build: ./docker/test

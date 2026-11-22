@@ -41,9 +41,15 @@ class SellerAuctionProductController extends Controller
         return $this->success(translate('Auction Product has been inserted successfully'));
     }
 
+    /** Security (SEC-24): auction products and their bids are owner-only. */
+    private function ownProductOrFail($id): Product
+    {
+        return Product::where('id', $id)->where('user_id', auth()->user()->id)->firstOrFail();
+    }
+
     public function edit(Request $request, $id)
     {
-        $product = Product::findOrFail($id);
+        $product = $this->ownProductOrFail($id);
         $product->lang =  $request->lang == null ? env("DEFAULT_LANGUAGE") : $request->lang;
 
         return new AuctionProductDetailsResource($product);
@@ -51,24 +57,29 @@ class SellerAuctionProductController extends Controller
 
     public function update(ProductRequest $request, $id)
     {
+        $this->ownProductOrFail($id);
         (new AuctionService)->update($request, $id);
         return $this->success(translate('Auction Product has been updated successfully'));
     }
 
     public function destroy($id)
     {
+        $this->ownProductOrFail($id);
         (new AuctionService)->destroy($id);
         return $this->success(translate('Auction Product has been deleted successfully'));
     }
 
     public function productBids($id)
     {
+        $this->ownProductOrFail($id);
         return new AuctionProductBidCollection(AuctionProductBid::latest()->where('product_id', $id)->paginate(15));
     }
 
     public function bidDestroy($id)
     {
-        AuctionProductBid::destroy($id);
+        $bid = AuctionProductBid::findOrFail($id);
+        $this->ownProductOrFail($bid->product_id);
+        $bid->delete();
         return $this->success(translate('Bid deleted successfully'));
     }
 

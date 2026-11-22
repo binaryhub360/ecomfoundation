@@ -86,7 +86,8 @@ class DigitalProductController extends Controller
 
     public function edit(Request $request, $id)
     {
-        $product = Product::findOrFail($id);
+        // Security (SEC-24): sellers may only open their own products.
+        $product = Product::where('id', $id)->where('user_id', auth()->user()->id)->firstOrFail();
         $product->lang =  $request->lang == null ? env("DEFAULT_LANGUAGE") : $request->lang;
 
         return new DigitalProductDetailsResource($product);
@@ -94,9 +95,14 @@ class DigitalProductController extends Controller
 
     public function update(ProductRequest $request, Product $product)
     {
+        // Security (SEC-24): ownership check and no privileged fields.
+        if ((int) $product->user_id !== (int) auth()->user()->id) {
+            return $this->failed(translate('This product is not yours.'));
+        }
+
         //Product Update
         $product = (new ProductService)->update($request->except([
-            '_token', 'tax_id', 'tax', 'tax_type'
+            '_token', 'tax_id', 'tax', 'tax_type', 'user_id', 'added_by', 'approved', 'num_of_sale', 'rating'
         ]), $product);
 
         //Product Stock
@@ -139,6 +145,8 @@ class DigitalProductController extends Controller
 
     public function destroy($id)
     {
+        // Security (SEC-24): sellers may only delete their own products.
+        Product::where('id', $id)->where('user_id', auth()->user()->id)->firstOrFail();
         (new ProductService)->destroy($id);
 
         Artisan::call('view:clear');

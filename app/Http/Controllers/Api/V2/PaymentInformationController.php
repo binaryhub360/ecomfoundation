@@ -70,7 +70,11 @@ class PaymentInformationController extends Controller
 
     public function update(Request $request, $id)
     {
-        $payment_information = PaymentInformation::find($id);
+        // Security (SEC-21): payout/refund bank details are owner-only.
+        $payment_information = PaymentInformation::where('id', $id)->where('user_id', auth()->user()->id)->first();
+        if ($payment_information == null) {
+            return response()->json(['result' => false, 'message' => translate('Payment information not found')], 404);
+        }
 
         $payment_information->payment_type = $request->payment_type;
 

@@ -21,14 +21,23 @@ class SellerPackageController extends Controller
 
     public function purchase_free_package(Request $request)
     {
-        $data['seller_package_id'] = $request->package_id;
+        // Security (SEC-28): the price was checked on seller_package_id but the
+        // package activated was package_id, so a free package id plus a paid
+        // package id activated the paid package for free. One id is used for
+        // both now, and the amount is the package's own (0), not the request's.
+        $packageId = $request->package_id ?? $request->seller_package_id;
+        if ($request->package_id !== null && $request->seller_package_id !== null
+            && (string) $request->package_id !== (string) $request->seller_package_id) {
+            return $this->failed(translate('Package is not available'));
+        }
+
+        $data['seller_package_id'] = $packageId;
         $data['payment_method'] = $request->payment_option;
 
-
-        $seller_package = SellerPackage::findOrFail($request->seller_package_id);
+        $seller_package = SellerPackage::findOrFail($packageId);
 
         if ($seller_package->amount == 0) {
-            seller_purchase_payment_done(auth()->user()->id, $request->package_id, $request->amount, 'Free Package', null);
+            seller_purchase_payment_done(auth()->user()->id, $seller_package->id, 0, 'Free Package', null);
             return $this->success(translate('Package purchasing successful'));
         } elseif (
             auth()->user()->shop->seller_package != null &&

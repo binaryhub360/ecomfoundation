@@ -180,7 +180,8 @@ class CustomerFileUploadController extends Controller
     {
         $upload = Upload::findOrFail($id);
 
-        if (auth()->user()->user_type == 'customer' && $upload->user_id != auth()->user()->id) {
+        // Security (SEC-23): owner only, for every user type.
+        if ((int) $upload->user_id !== (int) auth()->user()->id) {
             return $this->failed(translate("You don't have permission for deleting this!"));
         }
         try {

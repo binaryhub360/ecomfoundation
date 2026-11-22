@@ -31,7 +31,7 @@ class RefundRequestController extends Controller
                 'images.*' => 'image|mimes:jpg,jpeg,png,webp',
             ]);
 
-            $existingRefund = RefundRequest::where('order_detail_id', $request->id)->first();
+            $existingRefund = RefundRequest::where('order_detail_id', $request->id)->where('user_id', auth()->user()->id)->first();
             if ($existingRefund) {
                 return response()->json([
                     'success' => false,
@@ -40,7 +40,14 @@ class RefundRequestController extends Controller
             }
 
             $user         = auth()->user();
-            $order_detail = OrderDetail::where('id', $request->id)->first();
+            // Security (SEC-22): refunds can only be requested for order lines
+            // of the caller's own orders (previously any order line, with the
+            // refund credited to the caller's wallet).
+            $order_detail = OrderDetail::where('id', $request->id)
+                ->whereHas('order', function ($query) use ($user) {
+                    $query->where('user_id', $user->id);
+                })
+                ->first();
 
             if (!$order_detail) {
                 return response()->json([
@@ -148,7 +155,15 @@ class RefundRequestController extends Controller
 
     public function details($id)
     {
-        $refund = RefundRequest::with(['order', 'seller', 'user', 'orderDetail.product.thumbnail'])->where('id', $id)->first();
+        // Security (SEC-22): details were public; now only the requesting
+        // customer or the seller concerned can read a refund request.
+        $userId = auth()->user()->id;
+        $refund = RefundRequest::with(['order', 'seller', 'user', 'orderDetail.product.thumbnail'])
+            ->where('id', $id)
+            ->where(function ($query) use ($userId) {
+                $query->where('user_id', $userId)->orWhere('seller_id', $userId);
+            })
+            ->first();
     
         if (!$refund) {
             return response()->json([
@@ -247,8 +262,10 @@ class RefundRequestController extends Controller
         }
 
         // refund find
+        // Security (SEC-21): only the requesting customer may dispute.
         $refund = RefundRequest::with('orderDetail.product', 'orderDetail.order')
                     ->where('id', $id)
+                    ->where('user_id', auth()->user()->id)
                     ->first();
 
         if (!$refund) {

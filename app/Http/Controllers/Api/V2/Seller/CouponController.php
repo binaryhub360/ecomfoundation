@@ -59,7 +59,12 @@ class CouponController extends Controller
      */
     public function update(CouponRequest $request, Coupon $coupon)
     {
-        $coupon->update($request->validated());
+        // Security (SEC-24): sellers could edit any coupon, including admin
+        // coupons (e.g. set a 100% discount).
+        if ((int) $coupon->user_id !== (int) auth()->user()->id) {
+            return $this->failed(translate('This coupon is not yours.'));
+        }
+        $coupon->update(collect($request->validated())->except(['user_id'])->all());
         return $this->success(translate('Coupon has been updated successfully'));
     }
 

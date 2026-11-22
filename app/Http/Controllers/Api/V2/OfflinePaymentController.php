@@ -10,7 +10,16 @@ class OfflinePaymentController extends Controller
 {
     public function submit(Request $request)
     {
-        $order = Order::find($request->order_id);
+        // Security (SEC-27): this endpoint was public and changed any order.
+        // It now requires a token (see routes/api.php) and only accepts the
+        // caller's own unpaid manual-payment orders.
+        $order = Order::where('id', $request->order_id)
+            ->where('user_id', auth()->user()->id)
+            ->where('payment_status', '!=', 'paid')
+            ->first();
+        if ($order == null) {
+            return response()->json(['result' => false, 'message' => translate('Order not found')], 404);
+        }
 
         if($request->name != null && $request->amount != null && $request->trx_id != null){
             $data['name']   = $request->name;

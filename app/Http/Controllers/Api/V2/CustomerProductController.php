@@ -101,7 +101,12 @@ class CustomerProductController extends Controller
     public function update(Request $request, $id)
     {
         $user = auth()->user();
-        $customer_product                       = CustomerProduct::find($id);
+        // Security (SEC-21): only the owner may edit a classified product
+        // (the old code also reassigned any product to the caller).
+        $customer_product                       = CustomerProduct::where('id', $id)->where('user_id', $user->id)->first();
+        if ($customer_product == null) {
+            return response()->json(['result' => false, 'message' => translate('Product not found')], 404);
+        }
         if($request->lang == env("DEFAULT_LANGUAGE")){
             $customer_product->name             = $request->name;
             $customer_product->unit             = $request->unit;

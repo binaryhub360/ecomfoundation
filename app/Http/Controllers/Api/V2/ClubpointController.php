@@ -20,7 +20,11 @@ class ClubpointController extends Controller
 
     public function convert_into_wallet(Request $request)
     {
-        $club_point = ClubPoint::find($request->id);
+        // Security (SEC-21): only the caller's own club points can be converted.
+        $club_point = ClubPoint::where('id', $request->id)->where('user_id', auth()->user()->id)->first();
+        if ($club_point == null) {
+            return response()->json(['result' => false, 'message' => translate('Club point not found')], 404);
+        }
         if($club_point->convert_status == 0) {
             $amount = 0;
 

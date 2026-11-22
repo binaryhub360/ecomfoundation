@@ -11,7 +11,8 @@ use Storage;
 class FileController extends Controller
 {
     public function index(){
-        $all_uploads = (auth()->user()->user_type == 'seller') ? Upload::where('user_id',auth()->user()->id) : Upload::query();
+        // Security (SEC-23): non-sellers used to receive every upload in the system.
+        $all_uploads = Upload::where('user_id', auth()->user()->id);
         
 
         $all_uploads = $all_uploads->paginate(20)->appends(request()->query());

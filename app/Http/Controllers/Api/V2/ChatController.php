@@ -22,9 +22,24 @@ class ChatController extends Controller
         return new ConversationCollection($conversations);
     }
 
+    /**
+     * Security (SEC-21): conversations (and their messages) are visible only
+     * to their two participants.
+     */
+    private function participantConversationOrFail($conversationId): Conversation
+    {
+        $userId = auth()->user()->id;
+
+        return Conversation::where('id', $conversationId)
+            ->where(function ($query) use ($userId) {
+                $query->where('sender_id', $userId)->orWhere('receiver_id', $userId);
+            })
+            ->firstOrFail();
+    }
+
     public function conversations_show(Request $request)
     {
-        $conversation = Conversation::findOrFail($request->conversation_id);
+        $conversation = $this->participantConversationOrFail($request->conversation_id);
         
         if ($conversation->sender_id == Auth::user()->id) {
             $conversation->sender_viewed = 1;
@@ -40,12 +55,14 @@ class ChatController extends Controller
 
     public function messages($id)
     {
+        $this->participantConversationOrFail($id);
         $messages = Message::where('conversation_id', $id)->latest('id')->paginate(10);
         return new MessageCollection($messages);
     }
 
     public function insert_message(Request $request)
     {
+        $this->participantConversationOrFail($request->conversation_id);
         $message = new Message;
         $message->conversation_id = $request->conversation_id;
         $message->user_id = auth()->user()->id;
@@ -64,6 +81,7 @@ class ChatController extends Controller
 
     public function get_new_messages($conversation_id, $last_message_id)
     {
+        $this->participantConversationOrFail($conversation_id);
         $messages = Message::where('conversation_id', $conversation_id)->where('id', '>', $last_message_id)->latest('id')->paginate(10);
         return new MessageCollection($messages);
     }
