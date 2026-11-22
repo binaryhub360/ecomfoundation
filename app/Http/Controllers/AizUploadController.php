@@ -390,9 +390,17 @@ class AizUploadController extends Controller
 
     public function get_preview_files(Request $request)
     {
-        $ids = explode(',', $request->ids);
+        // Security (SEC-06): ids were concatenated into ORDER BY FIELD(...).
+        // Only positive integers are accepted and every value is bound.
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', explode(',', (string) $request->ids)),
+            fn ($id) => $id > 0
+        )));
+        if (empty($ids)) {
+            return [];
+        }
         $files = Upload::whereIn('id', $ids)
-            ->orderByRaw("FIELD(id, " . implode(',', $ids) . ")")
+            ->orderByRaw('FIELD(id, ' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids)
             ->get();
         $new_file_array = [];
         foreach ($files as $file) {

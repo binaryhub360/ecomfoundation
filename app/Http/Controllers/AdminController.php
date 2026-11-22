@@ -173,7 +173,7 @@ class AdminController extends Controller
                                                 INNER JOIN (
                                                 SELECT product_id, SUM(quantity) sales, SUM(price + tax) AS total, created_at
                                                 FROM order_details
-                                                WHERE ' . ($request->interval_type == 'all' ?: 'created_at >= DATE_SUB(NOW(), INTERVAL 1 ' . $request->interval_type . ')') . '
+                                                WHERE ' . ($this->safeInterval($request->interval_type) == 'all' ?: 'created_at >= DATE_SUB(NOW(), INTERVAL 1 ' . $this->safeInterval($request->interval_type) . ')') . '
                                                 AND order_details.delivery_status = "delivered"
                                                 GROUP BY product_id
                                                 )  od ON od.product_id = products.id
@@ -206,8 +206,8 @@ class AdminController extends Controller
             ->leftJoin('categories', 'products.category_id', '=', 'categories.id')
             ->where('orders.delivery_status', '=', 'delivered')
             ->whereRaw('products.added_by = "admin"');
-        if ($request->interval_type != 'all') {
-            $inhouse_top_category_query->where('orders.created_at', '>=', DB::raw('DATE_SUB(NOW(), INTERVAL 1 ' . $request->interval_type . ')'));
+        if ($this->safeInterval($request->interval_type) != 'all') {
+            $inhouse_top_category_query->where('orders.created_at', '>=', DB::raw('DATE_SUB(NOW(), INTERVAL 1 ' . $this->safeInterval($request->interval_type) . ')'));
         }
         $inhouse_top_categories = $inhouse_top_category_query->groupBy('categories.name')
             ->orderBy('total', 'desc')
@@ -227,8 +227,8 @@ class AdminController extends Controller
             ->where('orders.delivery_status', '=', 'delivered')
             ->where('products.brand_id', '!=', null)
             ->whereRaw('products.added_by = "admin"');
-        if ($request->interval_type != 'all') {
-            $inhouse_top_brand_query->where('orders.created_at', '>=', DB::raw('DATE_SUB(NOW(), INTERVAL 1 ' . $request->interval_type . ')'));
+        if ($this->safeInterval($request->interval_type) != 'all') {
+            $inhouse_top_brand_query->where('orders.created_at', '>=', DB::raw('DATE_SUB(NOW(), INTERVAL 1 ' . $this->safeInterval($request->interval_type) . ')'));
         }
         $inhouse_top_brands = $inhouse_top_brand_query->groupBy('brands.name')
             ->orderBy('total', 'desc')
@@ -252,8 +252,8 @@ class AdminController extends Controller
             ->where('orders.delivery_status', 'delivered')
             ->groupBy('orders.seller_id')
             ->orderBy('sale', 'desc');
-        if ($request->interval_type != 'all') {
-            $new_top_sellers_query->where('orders.created_at', '>=', DB::raw('DATE_SUB(NOW(), INTERVAL 1 ' . $request->interval_type . ')'));
+        if ($this->safeInterval($request->interval_type) != 'all') {
+            $new_top_sellers_query->where('orders.created_at', '>=', DB::raw('DATE_SUB(NOW(), INTERVAL 1 ' . $this->safeInterval($request->interval_type) . ')'));
         }
 
         $new_top_sellers = $new_top_sellers_query->get();
@@ -266,8 +266,8 @@ class AdminController extends Controller
                 ->where('order_details.delivery_status', 'delivered')
                 ->where('products.approved', 1)
                 ->where('products.published', 1);
-            if ($request->interval_type != 'all') {
-                $products_query->where('order_details.created_at', '>=', DB::raw('DATE_SUB(NOW(), INTERVAL 1 ' . $request->interval_type . ')'));
+            if ($this->safeInterval($request->interval_type) != 'all') {
+                $products_query->where('order_details.created_at', '>=', DB::raw('DATE_SUB(NOW(), INTERVAL 1 ' . $this->safeInterval($request->interval_type) . ')'));
             }
             $products_query->groupBy('product_id')
                 ->orderBy('sale', 'desc')
@@ -289,7 +289,7 @@ class AdminController extends Controller
                                             INNER JOIN (
                                                 SELECT product_id, SUM(quantity) sales, SUM(price + tax) AS total, created_at
                                                 FROM order_details
-                                                WHERE ' . ($request->interval_type == 'all' ?: 'created_at >= DATE_SUB(NOW(), INTERVAL 1 ' . $request->interval_type . ')') . '
+                                                WHERE ' . ($this->safeInterval($request->interval_type) == 'all' ?: 'created_at >= DATE_SUB(NOW(), INTERVAL 1 ' . $this->safeInterval($request->interval_type) . ')') . '
                                                 AND order_details.delivery_status = "delivered"
                                                 GROUP BY product_id
                                             )  od ON od.product_id = products.id
@@ -313,6 +313,16 @@ class AdminController extends Controller
         $top_brands_products = $new_array;
 
         return view('backend.dashboard.top_brands_products_section', compact('top_brands2', 'top_brands_products'))->render();
+    }
+
+    /**
+     * Security (SEC-07): interval_type is interpolated into raw SQL
+     * (DATE_SUB(NOW(), INTERVAL 1 <unit>)), so only known units are allowed.
+     */
+    private function safeInterval($value): string
+    {
+        $value = strtoupper((string) $value);
+        return in_array($value, ['DAY', 'WEEK', 'MONTH', 'YEAR'], true) ? $value : 'all';
     }
 
     function clearCache(Request $request)
