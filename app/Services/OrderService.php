@@ -13,14 +13,43 @@ use App\Utility\SmsUtility;
 
 class OrderService{
 
+    public const DELIVERY_STATUSES = ['pending', 'confirmed', 'picked_up', 'on_the_way', 'delivered', 'cancelled'];
+    public const PAYMENT_STATUSES = ['paid', 'unpaid'];
+
+    /**
+     * Security (SEC-12): any API token could change any order. Only admins,
+     * staff, or the seller that owns the order may change it.
+     */
+    private function authorizeOrderChange(Order $order): void
+    {
+        $user = auth()->user();
+
+        if ($user && in_array($user->user_type, ['admin', 'staff'], true)) {
+            return;
+        }
+
+        $ownsOrder = $user && $user->user_type == 'seller'
+            && ($order->seller_id == $user->id || $order->orderDetails->where('seller_id', $user->id)->isNotEmpty());
+
+        abort_unless($ownsOrder, 403, translate('You are not authorized to update this order'));
+    }
+
     public function handle_delivery_status(Request $request)
     {
         $order = Order::findOrFail($request->order_id);
+        $this->authorizeOrderChange($order);
+        abort_unless(in_array($request->status, self::DELIVERY_STATUSES, true), 422, translate('Invalid delivery status'));
+
+        $previousStatus = $order->delivery_status;
+        // Refund and restock only on the transition into "cancelled"; repeating
+        // the call used to credit the wallet again every time.
+        $isNewCancellation = $request->status == 'cancelled' && $previousStatus != 'cancelled';
+
         $order->delivery_viewed = '0';
         $order->delivery_status = $request->status;
         $order->save();
 
-        if ($request->status == 'cancelled' && $order->payment_type == 'wallet') {
+        if ($isNewCancellation && $order->payment_type == 'wallet') {
             $user = User::where('id', $order->user_id)->first();
             $user->balance += $order->grand_total;
             $user->save();
@@ -31,7 +60,7 @@ class OrderService{
             $orderDetail->delivery_status = $request->status;
             $orderDetail->save();
 
-            if ($request->status == 'cancelled') {
+            if ($isNewCancellation) {
                 product_restock($orderDetail);
             }
 
@@ -92,6 +121,9 @@ class OrderService{
     public function handle_payment_status(Request $request)
     {
         $order = Order::findOrFail($request->order_id);
+        $this->authorizeOrderChange($order);
+        abort_unless(in_array($request->status, self::PAYMENT_STATUSES, true), 422, translate('Invalid payment status'));
+
         $order->payment_status_viewed = '0';
         $order->save();
 

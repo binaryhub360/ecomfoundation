@@ -6,7 +6,8 @@ use Route;
 
 Route::group(['prefix' => 'v2/seller', 'middleware' => ['app_language']], function () {
 
-    Route::middleware(['auth:sanctum'])->group(function () {
+    // Security (SEC-12/SEC-24): seller endpoints are for seller accounts only.
+    Route::middleware(['auth:sanctum', 'api_user_type:seller'])->group(function () {
 
         //Order Section
         Route::controller(OrderController::class)->group(function () {

@@ -50,7 +50,8 @@ Route::group(['prefix' => 'v2', 'middleware' => ['app_language']], function () {
     });
     Route::post('auction/place-bid', [AuctionProductBidController::class, 'store'])->middleware('auth:sanctum');
 
-    Route::prefix('delivery-boy')->group(function () {
+    // Security (SEC-14): delivery-boy endpoints are for delivery boy accounts only.
+    Route::prefix('delivery-boy')->middleware(['auth:sanctum', 'api_user_type:delivery_boy'])->group(function () {
         Route::controller(DeliveryBoyController::class)->group(function () {
             Route::get('earning/{id}', 'earning')->middleware('auth:sanctum');
             Route::get('collection/{id}', 'collection')->middleware('auth:sanctum');

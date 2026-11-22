@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Api\V2;
 
 use App\Http\Resources\V2\WalletCollection;
 use App\Models\CombinedOrder;
+use App\Models\Order;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Utility\NotificationUtility;
 use Illuminate\Http\Request;
+use App\Exceptions\WalletPaymentAborted;
+use Illuminate\Support\Facades\DB;
 
 class WalletController extends Controller
 {
@@ -25,35 +29,62 @@ class WalletController extends Controller
         return new WalletCollection(Wallet::where('user_id', auth()->user()->id)->latest()->paginate(10));
     }
 
+    /**
+     * Security (SEC-13): the balance check and debit used user_id and amount
+     * from the request while the order was built from the caller's cart and
+     * marked paid, so amount=0 gave free orders, a negative amount credited
+     * the wallet, and another user_id spent someone else's balance.
+     *
+     * Now: the payer is always the authenticated user, the amount is the
+     * created order's grand total, and order creation + debit run in one
+     * transaction with the wallet row locked.
+     */
     public function processPayment(Request $request)
     {
-        $order = new OrderController;
-        $user = User::find($request->user_id);
+        $userId = auth()->user()->id;
 
-        if ($user->balance >= $request->amount) {
-            
-            $response =  $order->store($request, true);
-            $decoded_response = $response->original;
-            if ($decoded_response['result'] == true) { // only decrease user balance with a success
-                $user->balance -= $request->amount;
-                $user->save();            
-            }
+        // Build the order as "wallet_pending" so the order-placed notification
+        // is not sent from inside a transaction that may still roll back.
+        $request->merge(['payment_type' => 'wallet_pending']);
 
-            $combined_order = CombinedOrder::where('id', $decoded_response['combined_order_id'])->first();
+        try {
+            [$response, $combined_order] = DB::transaction(function () use ($request, $userId) {
+                $payer = User::whereKey($userId)->lockForUpdate()->firstOrFail();
 
-            foreach ($combined_order->orders as $key => $order) {
-                calculateCommissionAffilationClubPoint($order);
-            }
-            
-            return $response;
+                $response = (new OrderController)->store($request, true);
+                $decoded = $response->original;
+                if (empty($decoded['result'])) {
+                    throw new WalletPaymentAborted($response);
+                }
 
-        } else {
-            return response()->json([
-                'result' => false,
-                'combined_order_id' => 0,
-                'message' => translate('Insufficient wallet balance')
-            ]);
+                $combined_order = CombinedOrder::findOrFail($decoded['combined_order_id']);
+                $total = (float) $combined_order->grand_total;
+
+                if ($total < 0 || (float) $payer->balance < $total) {
+                    throw new WalletPaymentAborted(response()->json([
+                        'result' => false,
+                        'combined_order_id' => 0,
+                        'message' => translate('Insufficient wallet balance')
+                    ]));
+                }
+
+                $payer->balance = (float) $payer->balance - $total;
+                $payer->save();
+
+                Order::where('combined_order_id', $combined_order->id)->update(['payment_type' => 'wallet']);
+
+                return [$response, $combined_order];
+            });
+        } catch (WalletPaymentAborted $aborted) {
+            return $aborted->response;
         }
+
+        foreach ($combined_order->orders()->get() as $order) {
+            calculateCommissionAffilationClubPoint($order);
+            NotificationUtility::sendOrderPlacedNotification($order);
+        }
+
+        return $response;
     }
 
     public function offline_recharge(Request $request)

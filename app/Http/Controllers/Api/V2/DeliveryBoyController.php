@@ -29,6 +29,7 @@ class DeliveryBoyController extends Controller
 
     public function dashboard_summary($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
         $order_query = Order::query();
         $order_query->where('assign_delivery_boy', $id);
 
@@ -50,6 +51,7 @@ class DeliveryBoyController extends Controller
 
     public function assigned_delivery($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
 
         $order_query = Order::query();
         $order_query->where('assign_delivery_boy', $id);
@@ -74,6 +76,7 @@ class DeliveryBoyController extends Controller
      */
     public function picked_up_delivery($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
         $order_query = Order::query();
         $order_query->where('delivery_status', 'picked_up');
         $order_query->where('cancel_request', '0');
@@ -89,6 +92,7 @@ class DeliveryBoyController extends Controller
      */
     public function on_the_way_delivery($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
         $order_query = Order::query();
         $order_query->where('delivery_status', 'on_the_way');
         $order_query->where('cancel_request', '0');
@@ -104,6 +108,7 @@ class DeliveryBoyController extends Controller
      */
     public function completed_delivery($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
         $order_query = Order::query();
         $order_query->where('delivery_status', 'delivered');
 
@@ -143,6 +148,7 @@ class DeliveryBoyController extends Controller
      */
     public function pending_delivery($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
         $order_query = Order::query();
         $order_query->where('delivery_status', '!=', 'delivered');
         $order_query->where('delivery_status', '!=', 'cancelled');
@@ -159,6 +165,7 @@ class DeliveryBoyController extends Controller
      */
     public function cancelled_delivery($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
         $order_query = Order::query();
         $order_query->where('delivery_status', 'cancelled');
 
@@ -198,6 +205,7 @@ class DeliveryBoyController extends Controller
      */
     public function collection($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
         $collection_query = DeliveryHistory::query();
         $collection_query->where('delivery_status', 'delivered');
         $collection_query->where('payment_type', 'cash_on_delivery');
@@ -207,6 +215,7 @@ class DeliveryBoyController extends Controller
 
     public function earning($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
         $collection_query = DeliveryHistory::query();
         $collection_query->where('delivery_status', 'delivered');
 
@@ -215,6 +224,7 @@ class DeliveryBoyController extends Controller
 
     public function collection_summary($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
         $collection_query = DeliveryHistory::query();
         $collection_query->where('delivery_status', 'delivered');
         $collection_query->where('payment_type', 'cash_on_delivery');
@@ -250,6 +260,7 @@ class DeliveryBoyController extends Controller
 
     public function earning_summary($id)
     {
+        $id = auth()->user()->id; // Security (SEC-14): ignore the URL id, a delivery boy only sees their own data
         $collection_query = DeliveryHistory::query();
         $collection_query->where('delivery_status', 'delivered');
 
@@ -287,7 +298,21 @@ class DeliveryBoyController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function change_delivery_status(Request $request) {
-        $order = Order::find($request->order_id);
+        // Security (SEC-14): any token could change any order, mark COD orders
+        // paid and credit earnings to a delivery_boy_id taken from the request.
+        // The order must be assigned to the calling delivery boy, the earnings
+        // go to the caller, and the status must be a known delivery status.
+        $deliveryBoyId = auth()->user()->id;
+        $order = Order::where('id', $request->order_id)->where('assign_delivery_boy', $deliveryBoyId)->first();
+        if (!$order) {
+            return response()->json(['result' => false, 'message' => translate('Order not found')], 404);
+        }
+        if (!in_array($request->status, ['picked_up', 'on_the_way', 'delivered', 'cancelled'], true)) {
+            return response()->json(['result' => false, 'message' => translate('Invalid delivery status')], 422);
+        }
+
+        $isNewDelivery = $request->status == 'delivered' && $order->delivery_status != 'delivered';
+
         $order->delivery_viewed = '0';
         $order->delivery_status = $request->status;
         $order->save();
@@ -295,11 +320,11 @@ class DeliveryBoyController extends Controller
         $delivery_history = new DeliveryHistory;
 
         $delivery_history->order_id         = $order->id;
-        $delivery_history->delivery_boy_id  = $request->delivery_boy_id;
+        $delivery_history->delivery_boy_id  = $deliveryBoyId;
         $delivery_history->delivery_status  = $order->delivery_status;
         $delivery_history->payment_type     = $order->payment_type;
 
-        if($order->delivery_status == 'delivered') {
+        if($isNewDelivery) {
             foreach ($order->orderDetails as $key => $orderDetail) {
                 if (addon_is_activated('affiliate_system')) {
                     if ($orderDetail->product_referral_code) {
@@ -320,7 +345,7 @@ class DeliveryBoyController extends Controller
                     }
                 }
             }
-            $delivery_boy = DeliveryBoy::where('user_id', $request->delivery_boy_id)->first();
+            $delivery_boy = DeliveryBoy::where('user_id', $deliveryBoyId)->firstOrFail();
 
             if (get_setting('delivery_boy_payment_type') == 'commission') {
                 $delivery_history->earning = get_setting('delivery_boy_commission');
@@ -361,7 +386,11 @@ class DeliveryBoyController extends Controller
 
     public function cancel_request($id)
     {
-        $order =  Order::find($id);
+        // Security (SEC-14): only for orders assigned to the calling delivery boy.
+        $order = Order::where('id', $id)->where('assign_delivery_boy', auth()->user()->id)->first();
+        if (!$order) {
+            return response()->json(['result' => false, 'message' => translate('Order not found')], 404);
+        }
 
         $order->cancel_request = 1;
         $order->cancel_request_at = date('Y-m-d H:i:s');

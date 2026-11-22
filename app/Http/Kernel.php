@@ -72,6 +72,7 @@ class Kernel extends HttpKernel
         'prevent_db_action' => PreventDatabaseAction::class,
         'app_language' => AppLanguage::class,
         'app_user_unbanned' => IsAppUserUnbanned::class,
+        'api_user_type' => \App\Http\Middleware\EnsureApiUserType::class,
         'admin' => IsAdmin::class,
         'isPreorder' => isPreorder::class,
         'seller' => IsSeller::class,
