@@ -40,3 +40,8 @@ public/all
 /storage/logs/*.log
 /storage/installed
 /.phpunit.cache
+
+# keep the upload hardening rules under version control
+!/public/uploads/
+/public/uploads/*
+!/public/uploads/.htaccess

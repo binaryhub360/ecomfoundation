@@ -5,6 +5,13 @@
 
     RewriteEngine On
 
+    # Security (SEC-16): the project root is the web root, so block every
+    # application directory and internal file from direct HTTP access.
+    # Only index.php, /public/* assets and uploads remain reachable.
+    RewriteRule ^(app|bootstrap|cgi-bin|config|database|docker|docs|resources|routes|sqlbackups|sqlupdates|storage|temp|tests|updates|vendor)(/|$) - [F,L]
+    RewriteRule ^public/(logs|download/.*\.php)(/|$) - [F,L]
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -28,6 +35,33 @@ Options -Indexes
     Order allow,deny
     Deny from all
 </Files>
+
+# Security (SEC-16): database dumps, archives, logs and internal files.
+<FilesMatch "(\.(sql|zip|gz|tar|bak|log|sh|yml|yaml|dist|txt|cache)$|^(artisan|server\.php|_ide_helper\.php|phpunit\.xml|web\.config|webpack\.mix\.js)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+<FilesMatch "^robots\.txt$">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Allow from all
+    </IfModule>
+</FilesMatch>
+
+# Basic security headers (SEC-40). HSTS is left to the TLS-terminating server.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
 
 ## EXPIRES CACHING ##
 <IfModule mod_expires.c>
