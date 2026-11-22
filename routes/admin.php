@@ -91,7 +91,10 @@ use Illuminate\Support\Facades\Route;
   |
  */
 //Update Routes
-Route::controller(UpdateController::class)->group(function () {
+// Security (SEC-05): these extract an uploaded zip over the project root,
+// run SQL update scripts and write .env, so they require an admin session
+// with the system_update permission. URLs and route names are unchanged.
+Route::controller(UpdateController::class)->middleware(['auth', 'admin', 'permission:system_update'])->group(function () {
     Route::post('/update', 'step0')->name('update');
     Route::get('/update/step1', 'step1')->name('update.step1');
     Route::get('/update/step2', 'step2')->name('update.step2');
