@@ -421,6 +421,18 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(600)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        // Security (SEC-32): login, signup, verification and reset endpoints.
+        // Limited per IP and per targeted account, so neither credential
+        // stuffing from one IP nor a distributed attack on one account works.
+        RateLimiter::for('api-auth', function (Request $request) {
+            $identifier = strtolower((string) ($request->input('email') ?? $request->input('email_or_phone') ?? $request->input('phone') ?? ''));
+
+            return [
+                Limit::perMinute(10)->by('ip:' . $request->ip()),
+                Limit::perMinute(5)->by('account:' . sha1($identifier !== '' ? $identifier : $request->ip())),
+            ];
+        });
     }
 
   /**

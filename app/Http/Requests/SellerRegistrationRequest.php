@@ -34,7 +34,7 @@ class SellerRegistrationRequest extends FormRequest
         $rules['l_name']        = 'sometimes|required|string|max:255';
         $rules['email']         = 'required|email|unique:users|max:255';
         $rules['phone']         = 'required|string|max:20';
-        $rules['password' ]     = 'required|string|min:6|confirmed';
+        $rules['password' ]     = 'required|string|min:8|confirmed'; // Security (SEC-38): was min:6
         $rules['shop_name' ]    = 'required|max:255';
         $rules['address']       = 'required';
         $rules['g-recaptcha-response'] = [

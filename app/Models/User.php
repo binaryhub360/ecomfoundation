@@ -37,6 +37,11 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     protected $hidden = [
         'password', 'remember_token',
+        // Security (SEC-33): never serialise secrets. /api/v2/auth/user returned
+        // these, which let a user read their own email-verification code
+        // (verification bypass) and exposed social OAuth / push tokens.
+        'verification_code', 'new_email_verificiation_code',
+        'access_token', 'refresh_token', 'device_token',
     ];
 
     public function wishlists()

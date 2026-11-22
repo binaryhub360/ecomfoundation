@@ -44,15 +44,36 @@ class ProfileController extends Controller
             $user->name = $request->name;
         }
         if(isset($request->phone)){
+            // Security: phone numbers are login identifiers; they must be unique.
+            if (User::where('phone', $request->phone)->where('id', '!=', $user->id)->exists()) {
+                return response()->json(['result' => false, 'message' => translate('Phone number already exists')], 422);
+            }
             $user->phone = $request->phone;
         }
 
-        if(isset($request->password)){
-        if ($request->password != "") {
+        // Security (SEC-34): a stolen token could change the password (no
+        // current password, no length rule) and every other session stayed
+        // valid. The current password is now required (set
+        // API_PASSWORD_CHANGE_REQUIRES_CURRENT=false only for old app builds)
+        // and all other tokens are revoked after a change.
+        $passwordChanged = false;
+        if (isset($request->password) && $request->password != "") {
+            if (strlen((string) $request->password) < 6) {
+                return response()->json(['result' => false, 'message' => translate('Password must be at least 6 characters')], 422);
+            }
+            if (config('auth.api_password_change_requires_current', true)
+                && !Hash::check((string) $request->current_password, $user->password)) {
+                return response()->json(['result' => false, 'message' => translate('Current password is incorrect')], 422);
+            }
             $user->password = Hash::make($request->password);
+            $passwordChanged = true;
         }
-    }
         $user->save();
+
+        if ($passwordChanged) {
+            $currentTokenId = optional($request->user()->currentAccessToken())->id;
+            $user->tokens()->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))->delete();
+        }
 
         return response()->json([
             'result' => true,

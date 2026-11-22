@@ -36,6 +36,9 @@ class UpdateRoutesAuthorizationTest extends TestCase
     public function test_customer_and_seller_are_rejected(string $method, string $uri): void
     {
         foreach (['customer', 'seller'] as $type) {
+            // Fresh session per identity (AuthenticateSession ends a session
+            // whose stored password hash belongs to another user).
+            $this->flushSession();
             $this->actingAs($this->makeUser($type))->call($method, $uri)->assertNotFound();
         }
     }

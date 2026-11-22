@@ -115,4 +115,9 @@ return [
     */
     'api_password_reset_legacy' => env('API_PASSWORD_RESET_LEGACY', false),
 
+    /*
+    | Require current_password for /api/v2/profile/update password changes.
+    */
+    'api_password_change_requires_current' => env('API_PASSWORD_CHANGE_REQUIRES_CURRENT', true),
+
 ];

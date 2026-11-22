@@ -37,7 +37,7 @@ class AuthController extends Controller
         );
         $validator = Validator::make($request->all(), [
             'name' => 'required',
-            'password' => 'required|min:6|confirmed',
+            'password' => 'required|min:8|confirmed', // Security (SEC-38): was min:6
             'email_or_phone' => [
                 'required',
                 Rule::when($request->register_by === 'email', ['email', 'unique:users,email']),
@@ -65,7 +65,7 @@ class AuthController extends Controller
             $user->phone = $request->email_or_phone;
         }
         $user->password = bcrypt($request->password);
-        $user->verification_code = rand(100000, 999999);
+        $user->verification_code = \App\Utility\VerificationCode::generate();
         $user->save();
 
 
@@ -99,7 +99,7 @@ class AuthController extends Controller
     public function resendCode()
     {
         $user = auth()->user();
-        $user->verification_code = rand(100000, 999999);
+        $user->verification_code = \App\Utility\VerificationCode::generate();
 
         if ($user->email) {
             try {
@@ -123,7 +123,9 @@ class AuthController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->verification_code == $request->verification_code) {
+        // Security (SEC-33): strict, non-empty, constant-time comparison
+        // (loose == also matched a NULL stored code with an empty input).
+        if (\App\Utility\VerificationCode::matches($user->verification_code, $request->verification_code)) {
             $user->email_verified_at = date('Y-m-d H:i:s');
             $user->verification_code = null;
             $user->save();
@@ -155,8 +157,12 @@ class AuthController extends Controller
                 Rule::when($request->login_by === 'email', ['email', 'required']),
                 Rule::when($request->login_by === 'phone', ['numeric', 'required']),
             ],
+            // Security (SEC-32): the setting name used to come from the request.
             'g-recaptcha-response' => [
-                Rule::when(get_setting('google_recaptcha') == 1 && get_setting($request['recaptcha_action']) == 1, ['required', new Recaptcha()], ['sometimes'])
+                Rule::when(get_setting('google_recaptcha') == 1 && get_setting(
+                    in_array($request['recaptcha_action'], ['recaptcha_customer_login', 'recaptcha_seller_login', 'recaptcha_delivery_boy_login'], true)
+                        ? $request['recaptcha_action'] : 'recaptcha_customer_login'
+                ) == 1, ['required', new Recaptcha()], ['sometimes'])
             ]
         ], $messages);
 
@@ -200,25 +206,21 @@ class AuthController extends Controller
             }
         }
 
-        if ($user != null) {
-            if (!$user->banned) {
-                if (Hash::check($request->password, $user->password)) {
-                    if($user->user_type=='seller' && $user->shop->registration_approval  == 0){
-                        return response()->json(['result' => false, 'message' => translate('Your seller account is under review. We will notify you once approved.'), 'user' => null], 401);
-                    }else{
-                        $tempUserId = $request->has('temp_user_id') ? $request->temp_user_id : null;
-                        return $this->loginSuccess($user,'', $tempUserId);
-                    }
-
-                } else {
-                    return response()->json(['result' => false, 'message' => translate('Unauthorized'), 'user' => null], 401);
-                }
-            } else {
-                return response()->json(['result' => false, 'message' => translate('User is banned'), 'user' => null], 401);
-            }
-        } else {
-            return response()->json(['result' => false, 'message' => translate('User not found'), 'user' => null], 401);
+        // Security (SEC-32): one generic answer for "no such user" and "wrong
+        // password" (no account enumeration). Account-state messages are only
+        // shown once the correct password has been given.
+        if ($user == null || !Hash::check($request->password, $user->password)) {
+            return response()->json(['result' => false, 'message' => translate('Invalid login credentials'), 'user' => null], 401);
         }
+        if ($user->banned) {
+            return response()->json(['result' => false, 'message' => translate('User is banned'), 'user' => null], 401);
+        }
+        if ($user->user_type == 'seller' && optional($user->shop)->registration_approval == 0) {
+            return response()->json(['result' => false, 'message' => translate('Your seller account is under review. We will notify you once approved.'), 'user' => null], 401);
+        }
+
+        $tempUserId = $request->has('temp_user_id') ? $request->temp_user_id : null;
+        return $this->loginSuccess($user, '', $tempUserId);
     }
 
     public function user(Request $request)

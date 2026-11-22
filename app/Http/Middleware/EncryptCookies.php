@@ -12,6 +12,8 @@ class EncryptCookies extends Middleware
      * @var array
      */
     protected $except = [
-        //
+        // Set and read only by front-end JavaScript (public/assets/js/aiz-core.js).
+        'acceptCookies',
+        'acceptClubPointAlert',
     ];
 }

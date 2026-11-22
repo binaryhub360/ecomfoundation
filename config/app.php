@@ -139,6 +139,12 @@ return [
     'installed' => env('APP_INSTALLED', false),
 
     /*
+    | FORCE_HTTPS=On redirects HTTP to HTTPS and enables HSTS. Read through
+    | config (env() returns null once `php artisan config:cache` is used).
+    */
+    'force_https' => env('FORCE_HTTPS') == 'On',
+
+    /*
     |--------------------------------------------------------------------------
     | Autoloaded Service Providers
     |--------------------------------------------------------------------------

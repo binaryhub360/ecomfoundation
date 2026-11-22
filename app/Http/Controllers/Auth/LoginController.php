@@ -305,12 +305,18 @@ class LoginController extends Controller
      */
     protected function validateLogin(Request $request)
     {
+        // Security (SEC-32): the reCAPTCHA setting name came from the request,
+        // so any unknown recaptcha_action value switched the captcha off.
+        $action = in_array($request['recaptcha_action'], ['recaptcha_customer_login', 'recaptcha_seller_login', 'recaptcha_delivery_boy_login'], true)
+            ? $request['recaptcha_action']
+            : 'recaptcha_customer_login';
+
         $request->validate([
             'email'    => 'required_without:phone',
             'phone'    => 'required_without:email',
             'password' => 'required|string',
               'g-recaptcha-response' => [
-                Rule::when(get_setting('google_recaptcha') == 1  && get_setting($request['recaptcha_action']) == 1 , ['required', new Recaptcha()], ['sometimes'])
+                Rule::when(get_setting('google_recaptcha') == 1  && get_setting($action) == 1 , ['required', new Recaptcha()], ['sometimes'])
             ],
         ]);
     }

@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Route;
 
 
 
-Route::group(['prefix' => 'v2/auth', 'middleware' => ['app_language']], function () {
+// Security (SEC-32/SEC-19): brute-force and SMS/email-bombing protection for
+// login, signup, verification and password reset (limiter: api-auth).
+Route::group(['prefix' => 'v2/auth', 'middleware' => ['app_language', 'throttle:api-auth']], function () {
 
     Route::post('info', [AuthController::class, 'getUserInfoByAccessToken']);
     Route::controller(AuthController::class)->group(function () {
@@ -39,7 +41,7 @@ Route::group(['prefix' => 'v2', 'middleware' => ['app_language']], function () {
 
 
     //auth controller
-    Route::post('guest-user-account-create', [AuthController::class, 'guestUserAccountCreate']);
+    Route::post('guest-user-account-create', [AuthController::class, 'guestUserAccountCreate'])->middleware('throttle:api-auth');
 
     // auction products routes
     Route::controller(AuctionProductController::class)->group(function () {
