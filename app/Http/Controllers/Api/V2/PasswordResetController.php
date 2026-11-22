@@ -10,6 +10,7 @@ use App\Notifications\PasswordResetRequest;
 use Illuminate\Support\Str;
 use App\Http\Controllers\OTPVerificationController;
 use App\Rules\Recaptcha;
+use App\Utility\VerificationCode;
 use Hash;
 use Illuminate\Validation\Rule;
 
@@ -39,7 +40,7 @@ class PasswordResetController extends Controller
         }
 
         if ($user) {
-            $user->verification_code = rand(100000, 999999);
+            $user->verification_code = VerificationCode::generate();
             $user->save();
             if ($request->send_code_by == 'phone') {
 
@@ -60,14 +61,69 @@ class PasswordResetController extends Controller
         ], 200);
     }
 
+    /**
+     * Security (SEC-10): the lookup used to be by code alone, across all users.
+     * A missing code matched "IS NULL" (the admin); any user's code reset that
+     * user's password. Now the code must be present and match the account
+     * identified by email_or_phone; attempts are throttled and all API tokens
+     * are revoked after a reset.
+     *
+     * Older app builds send no identifier. They are rejected unless
+     * API_PASSWORD_RESET_LEGACY=true (not recommended; still requires a
+     * non-empty matching code and is throttled).
+     */
     public function confirmReset(Request $request)
     {
-        $user = User::where('verification_code', $request->verification_code)->first();
+        $code = $request->verification_code;
+        $identifier = trim((string) $request->email_or_phone);
+        $throttleKey = 'api-password-reset|' . strtolower($identifier) . '|' . $request->ip();
+
+        if (VerificationCode::tooManyAttempts($throttleKey)) {
+            return response()->json([
+                'result' => false,
+                'message' => translate('Too many attempts. Please try again later.'),
+            ], 429);
+        }
+
+        if (!VerificationCode::isPresent($code) || strlen((string) $request->password) < 6) {
+            VerificationCode::hit($throttleKey);
+            return response()->json([
+                'result' => false,
+                'message' => translate('Verification code and a password of at least 6 characters are required'),
+            ], 422);
+        }
+
+        if ($identifier !== '') {
+            $user = User::whereNotNull('verification_code')
+                ->where(function ($query) use ($identifier) {
+                    $query->where('email', $identifier)->orWhere('phone', $identifier);
+                })
+                ->first();
+        } elseif (config('auth.api_password_reset_legacy')) {
+            $user = User::whereNotNull('verification_code')
+                ->where('verification_code', (string) $code)
+                ->first();
+        } else {
+            return response()->json([
+                'result' => false,
+                'message' => translate('email_or_phone is required'),
+            ], 422);
+        }
+
+        if ($user != null && !VerificationCode::matches($user->verification_code, $code)) {
+            $user = null;
+        }
+
+        if ($user == null) {
+            VerificationCode::hit($throttleKey);
+        }
 
         if ($user != null) {
+            VerificationCode::clear($throttleKey);
             $user->verification_code = null;
             $user->password = Hash::make($request->password);
             $user->save();
+            $user->tokens()->delete();
             return response()->json([
                 'result' => true,
                 'message' => translate('Your password is reset.Please login'),
@@ -97,7 +153,7 @@ class PasswordResetController extends Controller
             ], 404);
         }
 
-        $user->verification_code = rand(100000, 999999);
+        $user->verification_code = VerificationCode::generate();
         $user->save();
 
         if ($request->verify_by == 'email') {

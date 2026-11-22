@@ -36,6 +36,7 @@ use App\Models\SmsTemplate;
 use App\Services\FacebookConversionService;
 use App\Services\SendSmsService;
 use App\Utility\EmailUtility;
+use App\Utility\VerificationCode;
 use Artisan;
 use DB;
 use Illuminate\Support\Facades\Redirect;
@@ -901,9 +902,25 @@ class HomeController extends Controller
 
     public function email_change_callback(Request $request)
     {
-        if ($request->has('new_email_verificiation_code') && $request->has('email')) {
-            $verification_code_of_url_param =  $request->input('new_email_verificiation_code');
-            $user = User::where('new_email_verificiation_code', $verification_code_of_url_param)->first();
+        // Security (SEC-51): an empty code used to match "IS NULL", i.e. the
+        // first account without a pending email change (normally the admin),
+        // log the visitor in as that account and overwrite its email.
+        $code = $request->input('new_email_verificiation_code');
+        $newEmail = $request->input('email');
+        $throttleKey = 'email-change|' . $request->ip();
+
+        if (VerificationCode::isPresent($code)
+            && filter_var($newEmail, FILTER_VALIDATE_EMAIL)
+            && !VerificationCode::tooManyAttempts($throttleKey)) {
+            $user = User::whereNotNull('new_email_verificiation_code')
+                ->where('new_email_verificiation_code', (string) $code)
+                ->first();
+
+            if ($user == null || !VerificationCode::matches($user->new_email_verificiation_code, $code)
+                || User::where('email', $newEmail)->where('id', '!=', $user->id)->exists()) {
+                VerificationCode::hit($throttleKey);
+                $user = null;
+            }
 
             if ($user != null) {
 
@@ -927,9 +944,36 @@ class HomeController extends Controller
 
     public function reset_password_with_code(Request $request)
     {
-        if (($user = User::where('email', $request->email)->where('verification_code', $request->code)->first()) != null) {
-            if ($request->password == $request->password_confirmation) {
+        // Security (SEC-09): an empty/missing code used to match every account
+        // whose verification_code is NULL (the installer-created admin), and
+        // there was no attempt limit. The code must now be present, equal the
+        // stored code, and attempts are throttled per email and IP.
+        $layoutView = 'auth.' . get_setting('authentication_layout_select') . '.reset_password';
+        $email = (string) $request->email;
+        $throttleKey = 'password-reset|' . strtolower($email) . '|' . $request->ip();
+
+        if (VerificationCode::tooManyAttempts($throttleKey)) {
+            flash(translate('Too many attempts. Please try again later.'))->error();
+            return view($layoutView, compact('email'));
+        }
+
+        $user = VerificationCode::isPresent($request->code) && $email !== ''
+            ? User::where('email', $email)->whereNotNull('verification_code')->first()
+            : null;
+
+        if ($user != null && !VerificationCode::matches($user->verification_code, $request->code)) {
+            $user = null;
+        }
+
+        if ($user == null) {
+            VerificationCode::hit($throttleKey);
+        }
+
+        if ($user != null) {
+            if ($request->password == $request->password_confirmation && strlen((string) $request->password) >= 6) {
+                VerificationCode::clear($throttleKey);
                 $user->password = Hash::make($request->password);
+                $user->verification_code = null;
                 $user->email_verified_at = date('Y-m-d h:m:s');
                 $user->save();
                 event(new PasswordReset($user));

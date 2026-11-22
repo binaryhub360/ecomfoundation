@@ -108,4 +108,11 @@ return [
 
     'password_timeout' => 10800,
 
+    /*
+    | Allow mobile app builds that do not send email_or_phone to
+    | /api/v2/auth/password/confirm_reset. Keep false once the app sends the
+    | identifier; see App\Http\Controllers\Api\V2\PasswordResetController.
+    */
+    'api_password_reset_legacy' => env('API_PASSWORD_RESET_LEGACY', false),
+
 ];

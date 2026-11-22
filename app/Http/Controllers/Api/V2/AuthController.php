@@ -285,7 +285,20 @@ class AuthController extends Controller
             return response()->json(['result' => false, 'message' => translate('No social account matches'), 'user' => null]);
         }
 
-        $existingUserByProviderId = User::where('provider_id', $request->provider)->first();
+        // Security (SEC-11): the account used to be looked up by the
+        // client-supplied "provider" field, so a valid token for any social
+        // account plus a victim's provider id returned the victim's token.
+        // Only the id returned by the provider for this token is trusted.
+        $verifiedProviderId = (string) ($social_user_details->id ?? '');
+        if ($verifiedProviderId === '') {
+            return response()->json(['result' => false, 'message' => translate('No social account matches'), 'user' => null]);
+        }
+
+        $existingUserByProviderId = User::where('provider_id', $verifiedProviderId)->first();
+
+        if ($existingUserByProviderId && $existingUserByProviderId->banned) {
+            return response()->json(['result' => false, 'message' => translate('User is banned'), 'user' => null], 401);
+        }
 
         if ($existingUserByProviderId) {
             $existingUserByProviderId->access_token = $social_user_details->token;
@@ -298,9 +311,20 @@ class AuthController extends Controller
             $existingUserByProviderId->save();
             return $this->loginSuccess($existingUserByProviderId);
         } else {
+            if (empty($social_user_details->email)) {
+                return response()->json(['result' => false, 'message' => translate('Email is required from the social provider'), 'user' => null]);
+            }
+
             $existing_or_new_user = User::firstOrNew(
                 [['email', '!=', null], 'email' => $social_user_details->email]
             );
+
+            // Never attach a social identity to a privileged or banned account
+            // just because the provider reports the same email address.
+            if ($existing_or_new_user->exists
+                && (in_array($existing_or_new_user->user_type, ['admin', 'staff'], true) || $existing_or_new_user->banned)) {
+                return response()->json(['result' => false, 'message' => translate('Please log in with your password'), 'user' => null], 401);
+            }
 
             // $existing_or_new_user->user_type = 'customer';
             $existing_or_new_user->provider_id = $social_user_details->id;

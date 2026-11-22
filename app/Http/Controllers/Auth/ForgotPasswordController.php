@@ -60,7 +60,7 @@ class ForgotPasswordController extends Controller
         if (filter_var($request->email, FILTER_VALIDATE_EMAIL)) {
             $user = User::where('email', $request->email)->first();
             if ($user != null) {
-                $user->verification_code = rand(100000,999999);
+                $user->verification_code = \App\Utility\VerificationCode::generate();
                 $user->save();
                 
                 $emailTemplate = EmailTemplate::whereIdentifier('password_reset_email_to_all')->first();
@@ -87,7 +87,7 @@ class ForgotPasswordController extends Controller
         else{
             $user = User::where('phone', $phone)->first();
             if ($user != null) {
-                $user->verification_code = rand(100000,999999);
+                $user->verification_code = \App\Utility\VerificationCode::generate();
                 $user->save();
                 SmsUtility::password_reset($user);
                 $country_code= $request['country_code'];
