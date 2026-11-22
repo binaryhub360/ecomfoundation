@@ -521,6 +521,17 @@ I re-checked each Critical finding against the code, independently of the first 
 
 **Outcome:** 15 of 15 Critical findings are valid. SEC-05 and SEC-14 have refined preconditions. SEC-13 has an additional negative-amount vector. No finding was a false positive. Severity counts are unchanged.
 
+## K. Findings added during remediation (2026-11-22)
+
+| ID | Severity | Title | Evidence (original code) | Status |
+|---|---|---|---|---|
+| SEC-50 | Critical | `GET /compare/details/{addon}` dropped that addon's tables for any visitor. The remote reply was hard-coded to `"bad"`. | `CompareController::details`; `Helpers.php` `translation_tables()`; `routes/web.php:281` | Fixed (`a58140d`) |
+| SEC-51 | Critical | `GET /email-change/callback` with an empty code logged the visitor in as the first account with no pending email change (normally the admin) and overwrote its email | `HomeController::email_change_callback` | Fixed (`0ac4984`) |
+
+With these, the totals are **17 Critical** and 51 findings overall.
+
+**Remediation status:** see `09-remediation-log.md`. All P0 and P1 code items are fixed and tested, **except P0-08 for gateways other than SSLCommerz**, which remains open. Deployment actions are listed there.
+
 ## J. Not audited (requires follow-up)
 
 - 18 web payment gateway callbacks besides SSLCommerz and Stripe. Each must be checked for server-side verification, amount and currency matching, idempotency and ownership. **Given SEC-15, assume they are vulnerable until each one is verified.**

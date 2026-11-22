@@ -16,6 +16,8 @@
 | Testing | None | 0% effective coverage. No CI. Not under version control. |
 | Dependencies | Outdated | Laravel 10 is out of security support. Abandoned PayPal and PDF packages. Dev packages deployed. Vulnerable moment.js. |
 
+> **Update 2026-11-22:** P0 and P1 security fixes are implemented on branch `security/p0-p1-fixes`, with 178 automated tests. Of those, 92 fail on the original code and all pass on the fixed branch. Two further Critical issues were found and fixed (SEC-50, SEC-51). Still open: server-side verification for the payment gateways other than SSLCommerz. See `09-remediation-log.md` for the deployment steps and remaining items.
+
 ## 2. Security findings by severity
 
 | Critical | High | Medium | Low/Info | Total |
