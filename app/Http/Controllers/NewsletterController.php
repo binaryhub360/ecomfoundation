@@ -75,7 +75,9 @@ class NewsletterController extends Controller
         try {
             Mail::to($request->email)->queue(new EmailManager($array));
         } catch (\Exception $e) {
-            dd($e);
+            report($e); // Security (SEC-45): was dd($e)
+            flash(translate('Email could not be sent'))->error();
+            return back();
         }
 
         flash(translate('An email has been sent.'))->success();

@@ -171,7 +171,9 @@ class RegisterController extends Controller
                     EmailUtility::email_verification($user, 'customer');
                     flash(translate('Registration successful. Please verify your email.'))->success();
                 } catch (\Throwable $e) {
-                    dd($e);
+                    // Security (SEC-45): dd($e) dumped the exception (mail
+                    // configuration included) to the visitor and skipped cleanup.
+                    report($e);
                     $user->delete();
                     flash(translate('Registration failed. Please try again later.'))->error();
                 }

@@ -150,7 +150,10 @@ class NagadController
                             echo json_encode($Result_Data_Order);
                         }
                     } catch (\Exception $e) {
-                        dd($Result_Data_Order);
+                        // Security (SEC-45): dd() dumped the gateway response to the visitor.
+                        report($e);
+                        flash(translate('Payment failed'))->error();
+                        return redirect()->route('home');
                     }
                 } else {
                     echo json_encode($PlainResponse);

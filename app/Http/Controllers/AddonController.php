@@ -95,7 +95,7 @@ class AddonController extends Controller
                     $res = $zip->extractTo(base_path('temp/' . $random_dir . '/addons'));
                     $zip->close();
                 } else {
-                    dd('could not open');
+                    flash(translate('Could not open the addon zip file.'))->error(); return back(); // Security (SEC-45): was dd()
                 }
 
                 $str = file_get_contents(base_path('temp/' . $random_dir . '/addons/' . $dir . '/config.json'));

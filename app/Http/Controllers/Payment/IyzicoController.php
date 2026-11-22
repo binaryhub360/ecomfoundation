@@ -209,7 +209,7 @@ class IyzicoController extends Controller
 
                 return (new SellerPackageController)->purchase_payment_done($data, $payment);
             } else {
-                dd($payment_type);
+                abort(404); // Security (SEC-45): was dd($payment_type)
             }
         } else {
             flash(translate('Payment is cancelled'))->error();

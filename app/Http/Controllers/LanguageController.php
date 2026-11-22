@@ -300,7 +300,9 @@ class LanguageController extends Controller
                 echo $contents;
             }, $filename);
         } catch (\Exception $e) {
-            dd($e);
+            report($e); // Security (SEC-45): was dd($e)
+            flash(translate('Something went wrong'))->error();
+            return back();
         }
     }
 
