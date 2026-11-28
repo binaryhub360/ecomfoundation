@@ -1,10 +1,6 @@
 @extends('backend.layouts.app')
 @section('content')
 
-@php
-    CoreComponentRepository::instantiateShopRepository();
-    CoreComponentRepository::initializeCache();
-@endphp
 
 <div class="aiz-titlebar text-left mt-2 mb-3">
     <h5 class="mb-0 h6">{{translate('Update Product Information')}}</h5>
@@ -720,8 +716,6 @@
                     </div>
                     <div class="card-body">
                         @foreach($taxes as $tax)
-                            @php
-                            @endphp
                             <label for="name">
                                 {{$tax->preorder_tax?->name}}
                                 <input type="hidden" value="{{$tax->tax_id}}" name="tax_id[]">

@@ -2,10 +2,6 @@
 
 @section('content')
     @php
-        CoreComponentRepository::instantiateShopRepository();
-        CoreComponentRepository::initializeCache();
-    @endphp
-    @php
         $isCategoryBasedRefund = get_setting('refund_type') == 'category_based_refund';
     @endphp
     <div class="aiz-titlebar text-left mt-2 mb-3">

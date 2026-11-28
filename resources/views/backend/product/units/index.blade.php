@@ -1,10 +1,6 @@
 @extends('backend.layouts.app')
 
 @section('content')
-    @php
-        CoreComponentRepository::instantiateShopRepository();
-        CoreComponentRepository::initializeCache();
-    @endphp
 
     <div class="row">
         <div class="col-10 col-sm-10 col-lg-10 mx-auto">

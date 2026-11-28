@@ -1,10 +1,6 @@
 @extends('backend.layouts.app')
 
 @section('content')
-    @php
-        CoreComponentRepository::instantiateShopRepository();
-        CoreComponentRepository::initializeCache();
-    @endphp
 
     <div class="aiz-titlebar text-left pb-5px">
         <div class="row align-items-center">

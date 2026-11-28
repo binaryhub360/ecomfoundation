@@ -13,7 +13,6 @@ use App\Services\SocialRevoke;
 use App\Utility\EmailUtility;
 use Session;
 use Illuminate\Http\Request;
-use CoreComponentRepository;
 use Illuminate\Support\Facades\Http;
 use GuzzleHttp\Client;
 use Storage;
@@ -359,7 +358,6 @@ class LoginController extends Controller
         }
 
         if (auth()->user()->user_type == 'admin' || auth()->user()->user_type == 'staff') {
-            CoreComponentRepository::instantiateShopRepository();
             return redirect()->route('admin.dashboard');
         } elseif (auth()->user()->user_type == 'seller') {
             

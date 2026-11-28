@@ -1,10 +1,6 @@
 @extends('backend.layouts.app')
 
 @section('content')
-    @php
-        CoreComponentRepository::instantiateShopRepository();
-        CoreComponentRepository::initializeCache();
-    @endphp
 
 
 

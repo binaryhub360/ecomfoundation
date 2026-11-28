@@ -2,10 +2,6 @@
 
 @section('content')
 
-    @php
-        CoreComponentRepository::instantiateShopRepository();
-        CoreComponentRepository::initializeCache();
-    @endphp
 
 
     <div class="col-12 col-sm-12 col-lg-12 mx-auto">
