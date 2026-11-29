@@ -1,0 +1,66 @@
+# Local preview of the shop. Credentials below are throwaway local-only values.
+#
+#   docker compose -f docker-compose.dev.yml up -d --build
+#   open http://localhost:8090          (admin: http://localhost:8090/login)
+#   docker compose -f docker-compose.dev.yml down        (keep data)
+#   docker compose -f docker-compose.dev.yml down -v     (wipe database)
+#
+# Real environment variables override .env, so the host .env is left untouched.
+services:
+  db:
+    image: mariadb:10.4
+    environment:
+      MARIADB_ROOT_PASSWORD: devroot
+      MARIADB_DATABASE: shop_dev
+      MARIADB_USER: shop
+      MARIADB_PASSWORD: shop
+    volumes:
+      - ./shop.sql:/docker-entrypoint-initdb.d/01-shop.sql:ro
+      - dev-db:/var/lib/mysql
+    ports:
+      - "33061:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -ushop -pshop -N -e \"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='shop_dev' AND table_name='zones'\" | grep -q 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 180
+      start_period: 30s
+
+  web:
+    build: ./docker/dev
+    volumes:
+      - ./:/var/www/html
+      # vendor/ is served from a Docker volume (far faster than the Windows
+      # bind mount). Refresh it after any composer change:
+      #   docker compose -f docker-compose.dev.yml exec web sh -c "rm -rf vendor/* && cp -a /src/vendor/. vendor/"
+      - dev-vendor:/var/www/html/vendor
+      - ./vendor:/src/vendor:ro
+    ports:
+      - "8090:80"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8090
+      APP_INSTALLED: "true"
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: shop_dev
+      DB_USERNAME: shop
+      DB_PASSWORD: shop
+      # "array" (per-request) instead of "file": get_setting()/translate()
+      # re-read and unserialize the whole settings/translations cache entry on
+      # every call (~1,900 times per page), which takes 10-30 s per page on a
+      # Windows bind mount. Trade-off: rate limiters do not persist between
+      # requests in this preview.
+      CACHE_DRIVER: array
+      SESSION_DRIVER: file
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: log
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dev-db:
+  dev-vendor:
