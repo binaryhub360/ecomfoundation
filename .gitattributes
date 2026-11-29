@@ -3,3 +3,5 @@
 *.scss linguist-vendored
 *.js linguist-vendored
 CHANGELOG.md export-ignore
+docker/** text eol=lf
+docker-compose*.yml text eol=lf
