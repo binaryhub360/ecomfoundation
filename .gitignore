@@ -45,3 +45,6 @@ public/all
 !/public/uploads/
 /public/uploads/*
 !/public/uploads/.htaccess
+
+# track the root lock so composer install is reproducible
+!/composer.lock
