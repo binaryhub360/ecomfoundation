@@ -1,0 +1,48 @@
+{
+    "description": "Shared test vectors for the POS <-> ecom sync signature. The same file lives in ecom_foundation/tests/Fixtures and pos/Modules/EcomSync/Tests/Fixtures; both SyncSigner copies must reproduce every expected value.",
+    "vectors": [
+        {
+            "name": "get_no_query",
+            "secret": "test-secret-0123456789",
+            "method": "GET",
+            "endpoint": "/handshake",
+            "query": [],
+            "timestamp": "1764844800",
+            "nonce": "3f2b8c1e-9d4a-4b6e-8f10-2a7c5e9d1b34",
+            "body": "",
+            "expected_canonical": "GET\n/handshake?\n1764844800\n3f2b8c1e-9d4a-4b6e-8f10-2a7c5e9d1b34\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "expected_signature": "28dlh9S1m0YiFThN2v/vQXb48O0Vm5/6uGDEB+ojUbE="
+        },
+        {
+            "name": "get_sorted_nested_query",
+            "secret": "test-secret-0123456789",
+            "method": "get",
+            "endpoint": "products/changes/",
+            "query": {
+                "since": "MjAyNi0xMi0wNHwxMg==",
+                "limit": "100",
+                "filter": {
+                    "type": "variable",
+                    "a b": "x/y"
+                }
+            },
+            "timestamp": "1764844801",
+            "nonce": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+            "body": "",
+            "expected_canonical": "GET\n/products/changes?filter%5Ba%20b%5D=x%2Fy&filter%5Btype%5D=variable&limit=100&since=MjAyNi0xMi0wNHwxMg%3D%3D\n1764844801\na1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "expected_signature": "TFHQ50Q9pd8+7ELN1cHn6AyyDgXefz0QxYyh1l+fzgo="
+        },
+        {
+            "name": "post_json_unicode",
+            "secret": "another secret with spaces",
+            "method": "POST",
+            "endpoint": "/ping",
+            "query": [],
+            "timestamp": "1764844802",
+            "nonce": "0f0e0d0c-0b0a-4908-8706-050403020100",
+            "body": "{\"event\":\"test\",\"data\":{\"name\":\"৳ টাকা\",\"price\":\"10.50\"}}",
+            "expected_canonical": "POST\n/ping?\n1764844802\n0f0e0d0c-0b0a-4908-8706-050403020100\n4c16a0a994a93e473618113d714a86e08d7ba8176b545fd76e2c6d8eea319485",
+            "expected_signature": "GjVXnnjHj4R2jjkzWFDvjAQ0c0vA5leRb09+EeqQUho="
+        }
+    ]
+}

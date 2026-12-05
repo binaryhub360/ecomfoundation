@@ -53,6 +53,8 @@ class RouteServiceProvider extends ServiceProvider
 
     $this->mapApiRoutes();
 
+    $this->mapSyncRoutes();
+
     $this->mapApiSellerRoutes();
 
     $this->mapAdminRoutes();
@@ -396,6 +398,25 @@ class RouteServiceProvider extends ServiceProvider
        ->group(base_path('routes/api.php'));
   }
 
+  /**
+   * POS sync API (/api/sync/v1). Deliberately NOT in the "api" middleware
+   * group: requests are signed by a sync client instead of using System-Key
+   * and Sanctum. See routes/api_sync.php.
+   *
+   * @return void
+   */
+  protected function mapSyncRoutes()
+  {
+    Route::prefix(\App\Services\Sync\SyncSigner::API_PREFIX)
+       ->middleware([
+           'throttle:sync-ip',
+           \App\Http\Middleware\VerifySyncSignature::class,
+           'throttle:sync',
+           \Illuminate\Routing\Middleware\SubstituteBindings::class,
+       ])
+       ->group(base_path('routes/api_sync.php'));
+  }
+
 
   /**
    * Define the "b2b" routes for the application.
@@ -432,6 +453,21 @@ class RouteServiceProvider extends ServiceProvider
                 Limit::perMinute(10)->by('ip:' . $request->ip()),
                 Limit::perMinute(5)->by('account:' . sha1($identifier !== '' ? $identifier : $request->ip())),
             ];
+        });
+
+        // POS sync API. "sync-ip" runs before authentication and caps
+        // unauthenticated noise per IP (all vendors of one POS install share
+        // an IP, hence the high value); "sync" runs after authentication and
+        // limits each sync client.
+        RateLimiter::for('sync-ip', function (Request $request) {
+            return Limit::perMinute(1200)->by('sync-ip:' . $request->ip());
+        });
+
+        RateLimiter::for('sync', function (Request $request) {
+            $client = $request->attributes->get('sync_client');
+
+            return Limit::perMinute((int) config('sync.rate_limit', 120))
+                ->by($client ? 'sync-client:' . $client->id : 'sync-ip:' . $request->ip());
         });
     }
 

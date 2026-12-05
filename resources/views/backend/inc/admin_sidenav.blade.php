@@ -2618,7 +2618,7 @@
                     </span>
                 </li>
 
-                @canany(['general_settings', 'features_activation', 'language_setup', 'currency_setup', 'vat_&_tax_setup', 'pickup_point_setup', 'smtp_settings', 'payment_methods_configurations', 'order_configuration', 'file_system_&_cache_configuration', 'social_media_logins', 'facebook_chat', 'facebook_comment', 'analytics_tools_configuration', 'google_recaptcha_configuration', 'google_map_setting', 'google_firebase_setting', 'shipping_configuration', 'shipping_country_setting', 'manage_shipping_states', 'manage_shipping_cities', 'manage_zones', 'manage_carriers', 'select_shipping_methods'])
+                @canany(['general_settings', 'features_activation', 'language_setup', 'currency_setup', 'vat_&_tax_setup', 'pickup_point_setup', 'smtp_settings', 'payment_methods_configurations', 'order_configuration', 'file_system_&_cache_configuration', 'social_media_logins', 'facebook_chat', 'facebook_comment', 'analytics_tools_configuration', 'google_recaptcha_configuration', 'google_map_setting', 'google_firebase_setting', 'shipping_configuration', 'shipping_country_setting', 'manage_shipping_states', 'manage_shipping_cities', 'manage_zones', 'manage_carriers', 'select_shipping_methods', 'manage_pos_sync'])
                     <li class="aiz-side-nav-item">
                         <a href="#" class="aiz-side-nav-link">
                             <div class="aiz-side-nav-icon">
@@ -2664,6 +2664,14 @@
                                     <a href="{{route('currency.index')}}" class="aiz-side-nav-link">
                                         <span class="aiz-side-nav-text"
                                             style="color: {{ get_setting('navbar_text_color') }}">{{translate('Currency')}}</span>
+                                    </a>
+                                </li>
+                            @endcan
+                            @can('manage_pos_sync')
+                                <li class="aiz-side-nav-item">
+                                    <a href="{{ route('pos_sync.index') }}" class="aiz-side-nav-link {{ areActiveRoutes(['pos_sync.index']) }}">
+                                        <span class="aiz-side-nav-text"
+                                            style="color: {{ get_setting('navbar_text_color') }}">{{translate('POS Sync Clients')}}</span>
                                     </a>
                                 </li>
                             @endcan

@@ -41,5 +41,6 @@
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="BROADCAST_DRIVER" value="log" force="true"/>
         <env name="LOG_CHANNEL" value="single" force="true"/>
+        <env name="SYNC_ENABLED" value="true" force="true"/>
     </php>
 </phpunit>

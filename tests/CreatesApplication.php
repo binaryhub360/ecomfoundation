@@ -25,6 +25,7 @@ trait CreatesApplication
         // any test opens a transaction (DDL would implicitly commit it).
         if (!self::$securityMigrationsApplied) {
             $kernel->call('migrate', ['--path' => 'database/migrations/security', '--force' => true]);
+            $kernel->call('migrate', ['--path' => 'database/migrations/sync', '--force' => true]);
             self::$securityMigrationsApplied = true;
         }
 

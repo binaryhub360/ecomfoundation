@@ -17,6 +17,10 @@ class AppServiceProvider extends ServiceProvider
   {
       Schema::defaultStringLength(191);
       Paginator::useBootstrap();
+
+      // POS sync bridge: record product deletes for the changes feed.
+      \App\Models\Product::observe(\App\Observers\SyncProductObserver::class);
+      \App\Models\Order::observe(\App\Observers\SyncOrderObserver::class);
   }
 
   /**

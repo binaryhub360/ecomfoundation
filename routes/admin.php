@@ -450,6 +450,17 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin', 'prevent-ba
         Route::post('/currency/update_status', 'update_status')->name('currency.update_status');
     });
 
+    // POS sync clients (credentials for the POS <-> store sync bridge)
+    Route::controller(\App\Http\Controllers\PosSyncClientController::class)->group(function () {
+        Route::get('/pos-sync/clients', 'index')->name('pos_sync.index');
+        Route::post('/pos-sync/clients', 'store')->name('pos_sync.store');
+        Route::post('/pos-sync/clients/{id}/update', 'update')->name('pos_sync.update');
+        Route::post('/pos-sync/clients/{id}/revoke', 'revoke')->name('pos_sync.revoke');
+        Route::post('/pos-sync/clients/{id}/activate', 'activate')->name('pos_sync.activate');
+        Route::post('/pos-sync/clients/{id}/rotate', 'rotate')->name('pos_sync.rotate');
+        Route::post('/pos-sync/clients/{id}/test-ping', 'testPing')->name('pos_sync.test_ping');
+    });
+
     //Tax
     Route::resource('tax', TaxController::class);
     Route::controller(TaxController::class)->group(function () {
