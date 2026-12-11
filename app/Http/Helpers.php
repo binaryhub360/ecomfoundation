@@ -168,7 +168,10 @@ if (!function_exists('get_cached_products')) {
     function get_cached_products($category_id = null)
     {
         return Cache::remember('products-category-' . $category_id, 86400, function () use ($category_id) {
-            return filter_products(Product::where('category_id', $category_id))->latest()->take(5)->get();
+            // Include subcategories, as the category listing page does.
+            $category_ids = \App\Utility\CategoryUtility::children_ids($category_id);
+            $category_ids[] = $category_id;
+            return filter_products(Product::whereIn('category_id', $category_ids))->latest()->take(5)->get();
         });
     }
 }
