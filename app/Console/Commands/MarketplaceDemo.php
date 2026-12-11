@@ -46,6 +46,7 @@ class MarketplaceDemo extends Command
         {--homepage : Also fill homepage sliders, banners and category sections (previous values are backed up)}
         {--set-bdt-currency : Make BDT the system default currency (refused when non-demo products exist)}
         {--hide-sample-categories : Un-feature the installer\'s empty "Demo category N" rows}
+        {--photos : Replace the generated demo images with the CC0 photos listed in database/demo/marketplace_images.php}
         {--password= : Password for the demo vendor logins (random if omitted)}
         {--remove : Remove the demo data this command created}';
 
@@ -111,6 +112,11 @@ class MarketplaceDemo extends Command
             $this->error('Aborted, database changes rolled back: ' . $e->getMessage());
             $this->line($e->getFile() . ':' . $e->getLine());
             return self::FAILURE;
+        }
+
+        if ($this->option('photos') && !$this->dry) {
+            $this->line('Applying photos...');
+            $this->applyPhotos();
         }
 
         if (!$this->dry) {
@@ -609,49 +615,203 @@ class MarketplaceDemo extends Command
             file_put_contents($dir . '/homepage-settings-backup-' . date('Ymd-His') . '.json', json_encode($backup, JSON_PRETTY_PRINT));
         }
 
-        $admin = $this->admin->id;
-        $catUrl = fn ($name) => route('products.category', Category::findOrFail($this->categoryIds[$name])->slug);
-
-        $slides = [
-            ['Shop Everything in One Place', 'Fashion, electronics, groceries and more from local stores', '#F57224', ['f553', 'f3cd', 'f5d1', 'f4b8'], route('categories.all')],
-            ["Today's Deals", 'Save on selected products across every category', '#1565C0', ['f06b', 'f290', 'f07a'], route('flash-deals')],
-            ['Discover Popular Stores', 'Bangladeshi sellers, delivered to your door', '#6A1B9A', ['f54e', 'f290', 'f06b'], route('sellers')],
-        ];
-        $banners1 = [
-            ['New in Fashion', 'Everyday and traditional wear', '#AD1457', ['f553'], 'Fashion & Clothing'],
-            ['Gadgets & Accessories', 'Phones, audio and smart wearables', '#1565C0', ['f025'], 'Electronics'],
-            ['Pantry Staples', 'Rice, spices, honey and more', '#2E7D32', ['f5d1'], 'Grocery & Organic Products'],
-        ];
-
         if ($this->dry) {
             $this->count('homepage settings', count($keys));
             return;
         }
 
-        $sliderIds = $sliderLinks = [];
-        foreach ($slides as $n => [$title, $sub, $color, $glyphs, $link]) {
-            $sliderIds[] = (string) $this->image("home-slider-" . ($n + 1) . '.jpg', $admin, fn () => $this->drawBanner(1108, 1032, $color, $title, $sub, $glyphs));
-            $sliderLinks[] = $link;
+        $ids = $links = [];
+        foreach ($this->homeBanners() as $file => [$setting, $w, $h, $color, $title, $sub, $glyphs, $link]) {
+            $ids[$setting][] = (string) $this->image($file, $this->admin->id,
+                fn ($photo = null) => $this->drawBanner($w, $h, $color, $title, $sub, $glyphs, $photo));
+            if ($link) {
+                $links[$setting][] = $link;
+            }
         }
-        $b1Ids = $b1Links = [];
-        foreach ($banners1 as $n => [$title, $sub, $color, $glyphs, $cat]) {
-            $b1Ids[] = (string) $this->image("home-banner1-" . ($n + 1) . '.jpg', $admin, fn () => $this->drawBanner(872, 480, $color, $title, $sub, $glyphs));
-            $b1Links[] = $catUrl($cat);
-        }
-        $b2 = (string) $this->image('home-banner2.jpg', $admin, fn () => $this->drawBanner(1370, 420, '#37474F', 'Sell on our marketplace', 'Open your store and reach customers across Bangladesh', ['f54e', 'f466', 'f07a']));
-        $b2sm = (string) $this->image('home-banner2-sm.jpg', $admin, fn () => $this->drawBanner(872, 886, '#37474F', 'Sell with us', 'Open your store today', ['f54e']));
-
-        $this->setSetting('home_slider_images', json_encode($sliderIds), $lang);
-        $this->setSetting('home_slider_links', json_encode($sliderLinks), $lang);
-        $this->setSetting('home_banner1_images', json_encode($b1Ids), $lang);
-        $this->setSetting('home_banner1_links', json_encode($b1Links), $lang);
-        $this->setSetting('home_banner2_images', json_encode([$b2]), $lang);
-        $this->setSetting('home_banner2_sm_images', json_encode([$b2sm]), $lang);
-        $this->setSetting('home_banner2_links', json_encode([route('shops.create')]), $lang);
+        $this->setSetting('home_slider_images', json_encode($ids['home_slider']), $lang);
+        $this->setSetting('home_slider_links', json_encode($links['home_slider']), $lang);
+        $this->setSetting('home_banner1_images', json_encode($ids['home_banner1']), $lang);
+        $this->setSetting('home_banner1_links', json_encode($links['home_banner1']), $lang);
+        $this->setSetting('home_banner2_images', json_encode($ids['home_banner2']), $lang);
+        $this->setSetting('home_banner2_sm_images', json_encode($ids['home_banner2_sm']), $lang);
+        $this->setSetting('home_banner2_links', json_encode($links['home_banner2']), $lang);
 
         $homeCats = ['Grocery & Organic Products', 'Fashion & Clothing', 'Electronics', 'Home & Living', 'Baby, Kids & Toys', 'Health & Beauty'];
         $this->setSetting('home_categories', json_encode(array_map(fn ($n) => (string) $this->categoryIds[$n], $homeCats)), null);
         $this->count('homepage settings', 8);
+    }
+
+    /** file => [setting group, width, height, colour, title, subtitle, glyphs, link] */
+    private function homeBanners(): array
+    {
+        $catUrl = function (string $name) {
+            $id = $this->categoryIds[$name] ?? null;
+            $cat = $id ? Category::find($id) : Category::where('level', 0)->where('name', $name)->first();
+            return $cat ? route('products.category', $cat->slug) : route('categories.all');
+        };
+        return [
+            'home-slider-1.jpg' => ['home_slider', 1108, 1032, '#F57224', 'Shop Everything in One Place', 'Fashion, electronics, groceries and more from local stores', ['f553', 'f3cd', 'f5d1', 'f4b8'], route('categories.all')],
+            'home-slider-2.jpg' => ['home_slider', 1108, 1032, '#1565C0', "Today's Deals", 'Save on selected products across every category', ['f06b', 'f290', 'f07a'], route('flash-deals')],
+            'home-slider-3.jpg' => ['home_slider', 1108, 1032, '#6A1B9A', 'Discover Popular Stores', 'Bangladeshi sellers, delivered to your door', ['f54e', 'f290', 'f06b'], route('sellers')],
+            'home-banner1-1.jpg' => ['home_banner1', 872, 480, '#AD1457', 'New in Fashion', 'Everyday and traditional wear', ['f553'], $catUrl('Fashion & Clothing')],
+            'home-banner1-2.jpg' => ['home_banner1', 872, 480, '#1565C0', 'Gadgets & Accessories', 'Phones, audio and smart wearables', ['f025'], $catUrl('Electronics')],
+            'home-banner1-3.jpg' => ['home_banner1', 872, 480, '#2E7D32', 'Pantry Staples', 'Rice, spices, honey and more', ['f5d1'], $catUrl('Grocery & Organic Products')],
+            'home-banner2.jpg' => ['home_banner2', 1370, 420, '#37474F', 'Sell on our marketplace', 'Open your store and reach customers across Bangladesh', ['f54e', 'f466', 'f07a'], route('shops.create')],
+            'home-banner2-sm.jpg' => ['home_banner2_sm', 872, 886, '#37474F', 'Sell with us', 'Open your store today', ['f54e'], null],
+        ];
+    }
+
+    // ------------------------------------------------------------------ photos
+
+    /**
+     * Redraws the generated demo images using the photos listed in
+     * database/demo/marketplace_images.php (CC0 / public domain sources).
+     * Files keep their names and upload ids; a ledger skips finished ones.
+     */
+    private function applyPhotos(): void
+    {
+        $manifest = require database_path('demo/marketplace_images.php');
+        $dir = storage_path('app/marketplace-demo');
+        @mkdir($dir . '/photo-cache', 0755, true);
+        $ledgerFile = $dir . '/photos-applied.json';
+        $ledger = is_file($ledgerFile) ? json_decode(file_get_contents($ledgerFile), true) : [];
+        @ini_set('memory_limit', '1024M');
+
+        $targets = $this->imageTargets();
+        $uploads = Upload::where('file_name', 'like', $this->data['marker']['upload_dir'] . '/%')->get();
+        $failed = [];
+        $bar = $this->output->createProgressBar($uploads->count());
+        foreach ($uploads as $up) {
+            $bar->advance();
+            $file = basename($up->file_name);
+            if (!isset($targets[$file])) {
+                continue;
+            }
+            [$key, $draw] = $targets[$file];
+            $src = $manifest[$key] ?? null;
+            if (!$src || (($ledger[$file] ?? null) === $src['url'] && is_file(public_path($up->file_name)))) {
+                continue;
+            }
+            $photo = $this->loadPhoto($src['url'], $dir . '/photo-cache');
+            if (!$photo) {
+                $failed[] = $key;
+                continue;
+            }
+            $im = $draw($photo);
+            imagedestroy($photo);
+            $abs = public_path($up->file_name);
+            str_ends_with($file, '.png') ? imagepng($im, $abs, 9) : imagejpeg($im, $abs, 82);
+            imagedestroy($im);
+            $up->file_size = filesize($abs);
+            $up->save();
+            $ledger[$file] = $src['url'];
+            file_put_contents($ledgerFile, json_encode($ledger, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->count('images replaced with photos');
+        }
+        $bar->finish();
+        $this->newLine();
+        foreach (array_unique($failed) as $key) {
+            $this->warn("Could not download the photo for {$key}; kept the generated image.");
+        }
+    }
+
+    /** Generated file name => [manifest key, fn (GdImage $photo) => GdImage]. */
+    private function imageTargets(): array
+    {
+        $t = [];
+        foreach ($this->data['products'] as $p) {
+            $slug = Str::slug($p['n']);
+            $catName = $p['c'];
+            $main = collect($this->data['categories'])->first(fn ($m) => collect($m['children'])->contains(fn ($c) => $c[0] === $catName));
+            $glyph = $p['g'] ?? collect($main['children'])->first(fn ($c) => $c[0] === $catName)[1];
+            $shop = $p['v'] === 'admin' ? 'In-house' : $this->data['vendors'][$p['v']]['shop'];
+            $t["product-{$slug}.jpg"] = ["product-{$slug}", fn ($ph) => $this->drawProduct($p['n'], $shop, $main['color'], $glyph, $ph)];
+        }
+        foreach ($this->data['categories'] as $m) {
+            $items = array_merge([[$m['name'], $m['g'], true]], array_map(fn ($c) => [$c[0], $c[1], false], $m['children']));
+            foreach ($items as [$name, $glyph, $isMain]) {
+                $slug = Str::slug($name);
+                $key = "category-{$slug}";
+                $t["{$key}-icon.png"] = [$key, fn ($ph) => $this->drawIcon($m['color'], $glyph, 200, $ph)];
+                $t["{$key}-banner.jpg"] = [$key, fn ($ph) => $this->drawTile($m['color'], $glyph, 600, 600, $isMain ? $name : null, $ph)];
+                if ($isMain) {
+                    $t["{$key}-cover.jpg"] = [$key, fn ($ph) => $this->drawCover($m['color'], $glyph, 600, 800, $ph)];
+                }
+            }
+        }
+        foreach ($this->data['vendors'] as $k => $v) {
+            $t["shop-{$k}-top-banner.jpg"] = ["shop-{$k}", fn ($ph) => $this->drawBanner(1920, 360, $v['color'], $v['shop'], $v['tagline'], [$v['g']], $ph)];
+            $t["shop-{$k}-slider.jpg"] = ["shop-{$k}", fn ($ph) => $this->drawBanner(1500, 450, $v['color'], $v['shop'], $v['about'], [$v['g']], $ph)];
+        }
+        foreach ($this->homeBanners() as $file => [, $w, $h, $color, $title, $sub, $glyphs]) {
+            $t[$file] = [pathinfo($file, PATHINFO_FILENAME), fn ($ph) => $this->drawBanner($w, $h, $color, $title, $sub, $glyphs, $ph)];
+        }
+        $fd = $this->data['flash_deal'];
+        $t['flash-deal-banner.jpg'] = ['flash-deal-banner', fn ($ph) => $this->drawBanner(872, 886, $fd['color'], $fd['title'], 'Limited-time prices across categories', ['f06b', 'f290', 'f07a'], $ph)];
+        return $t;
+    }
+
+    /** Downloads (cached) and decodes a JPEG/PNG photo, upright and at most 2400 px wide. */
+    private function loadPhoto(string $url, string $cacheDir)
+    {
+        $cache = $cacheDir . '/' . sha1($url) . '.img';
+        if (!is_file($cache)) {
+            $c = curl_init($url);
+            curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
+                CURLOPT_TIMEOUT => 60, CURLOPT_USERAGENT => 'marketplace-demo-images/1.0', CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP]);
+            $body = curl_exec($c);
+            $ok = curl_getinfo($c, CURLINFO_HTTP_CODE) == 200 && $body && strlen($body) < 25_000_000;
+            curl_close($c);
+            if (!$ok) {
+                return null;
+            }
+            file_put_contents($cache, $body);
+        }
+        $info = @getimagesize($cache);
+        $types = [IMAGETYPE_JPEG, IMAGETYPE_PNG];
+        if (function_exists('imagecreatefromwebp') && (gd_info()['WebP Support'] ?? false)) {
+            $types[] = IMAGETYPE_WEBP;
+        }
+        if (!$info || !in_array($info[2], $types, true) || $info[0] * $info[1] > 50_000_000) {
+            if ($info && $info[2] === IMAGETYPE_WEBP) {
+                $this->warn('This PHP build has no WebP support in GD.');
+            }
+            @unlink($cache);
+            return null;
+        }
+        $im = match ($info[2]) {
+            IMAGETYPE_PNG => @imagecreatefrompng($cache),
+            IMAGETYPE_WEBP => @imagecreatefromwebp($cache),
+            default => @imagecreatefromjpeg($cache),
+        };
+        if (!$im) {
+            return null;
+        }
+        if ($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $o = (@exif_read_data($cache)['Orientation'] ?? 1);
+            $angle = [3 => 180, 6 => -90, 8 => 90][$o] ?? 0;
+            if ($angle) {
+                $im = imagerotate($im, $angle, 0);
+            }
+        }
+        if (imagesx($im) > 2400) {
+            $im = imagescale($im, 2400);
+        }
+        return $im;
+    }
+
+    /** Scales and centre-crops $photo to fill $w x $h. */
+    private function coverCrop($photo, int $w, int $h)
+    {
+        $sw = imagesx($photo);
+        $sh = imagesy($photo);
+        $scale = max($w / $sw, $h / $sh);
+        $cw = $w / $scale;
+        $ch = $h / $scale;
+        $im = $this->canvas($w, $h);
+        imagecopyresampled($im, $photo, 0, 0, (int) (($sw - $cw) / 2), (int) (($sh - $ch) / 2), $w, $h, (int) $cw, (int) $ch);
+        imageantialias($im, false); // antialiased lines ignore alpha, which the overlays need
+        return $im;
     }
 
     // ------------------------------------------------------------------ remove
@@ -890,8 +1050,11 @@ class MarketplaceDemo extends Command
         return $im;
     }
 
-    private function drawProduct(string $name, string $shop, string $hex, string $glyph)
+    private function drawProduct(string $name, string $shop, string $hex, string $glyph, $photo = null)
     {
+        if ($photo) {
+            return $this->coverCrop($photo, 800, 800);
+        }
         $c = $this->rgb($hex);
         $white = [255, 255, 255];
         $im = $this->canvas(800, 800);
@@ -910,22 +1073,51 @@ class MarketplaceDemo extends Command
         return $im;
     }
 
-    private function drawIcon(string $hex, string $glyph, int $s)
+    private function drawIcon(string $hex, string $glyph, int $s, $photo = null)
     {
         $c = $this->rgb($hex);
         $im = $this->canvas($s, $s);
         imagesavealpha($im, true);
         imagealphablending($im, false);
         imagefill($im, 0, 0, imagecolorallocatealpha($im, 0, 0, 0, 127));
+        if ($photo) {
+            // Round photo thumbnail on a transparent background.
+            $sq = $this->coverCrop($photo, $s, $s);
+            $r = ($s - 2) / 2;
+            for ($y = 0; $y < $s; $y++) {
+                for ($x = 0; $x < $s; $x++) {
+                    $d = sqrt(($x + 0.5 - $s / 2) ** 2 + ($y + 0.5 - $s / 2) ** 2);
+                    if ($d <= $r + 0.5) {
+                        $rgb = imagecolorat($sq, $x, $y);
+                        $a = $d > $r - 0.5 ? (int) (127 * ($d - ($r - 0.5))) : 0; // soft edge
+                        imagesetpixel($im, $x, $y, imagecolorallocatealpha($im, ($rgb >> 16) & 255, ($rgb >> 8) & 255, $rgb & 255, $a));
+                    }
+                }
+            }
+            imagedestroy($sq);
+            return $im;
+        }
         imagealphablending($im, true);
         imagefilledellipse($im, $s / 2, $s / 2, $s - 4, $s - 4, $this->col($im, $this->mix($c, [255, 255, 255], 0.88)));
         $this->glyph($im, $glyph, $s * 0.32, (int) ($s / 2), (int) ($s / 2), $this->col($im, $c));
         return $im;
     }
 
-    private function drawTile(string $hex, string $glyph, int $w, int $h, ?string $label)
+    private function drawTile(string $hex, string $glyph, int $w, int $h, ?string $label, $photo = null)
     {
         $c = $this->rgb($hex);
+        if ($photo) {
+            $im = $this->coverCrop($photo, $w, $h);
+            if ($label) {
+                // Darken the bottom third so the white label stays readable.
+                $from = (int) ($h * 0.6);
+                for ($y = $from; $y < $h; $y++) {
+                    imageline($im, 0, $y, $w, $y, imagecolorallocatealpha($im, 0, 0, 0, (int) (127 - 85 * ($y - $from) / ($h - $from))));
+                }
+                $this->textCentered($im, $label, 30, (int) ($w / 2), (int) ($h * 0.9), $this->col($im, [255, 255, 255]));
+            }
+            return $im;
+        }
         $im = $this->canvas($w, $h);
         $this->gradient($im, $w, $h, $this->mix($c, [255, 255, 255], 0.90), $this->mix($c, [255, 255, 255], 0.75));
         $this->glyph($im, $glyph, min($w, $h) * 0.28, (int) ($w / 2), (int) ($h * ($label ? 0.42 : 0.5)), $this->col($im, $c));
@@ -935,9 +1127,15 @@ class MarketplaceDemo extends Command
         return $im;
     }
 
-    private function drawCover(string $hex, string $glyph, int $w, int $h)
+    private function drawCover(string $hex, string $glyph, int $w, int $h, $photo = null)
     {
         $c = $this->rgb($hex);
+        if ($photo) {
+            // The theme writes the category name over this image in white.
+            $im = $this->coverCrop($photo, $w, $h);
+            imagefilledrectangle($im, 0, 0, $w, $h, imagecolorallocatealpha($im, 0, 0, 0, 80));
+            return $im;
+        }
         $im = $this->canvas($w, $h);
         $this->gradient($im, $w, $h, $this->mix($c, [255, 255, 255], 0.15), $this->mix($c, [0, 0, 0], 0.35));
         $this->glyph($im, $glyph, $w * 0.33, (int) ($w / 2), (int) ($h * 0.42), $this->col($im, [255, 255, 255], 60));
@@ -956,15 +1154,28 @@ class MarketplaceDemo extends Command
         return $im;
     }
 
-    private function drawBanner(int $w, int $h, string $hex, string $title, string $sub, array $glyphs)
+    private function drawBanner(int $w, int $h, string $hex, string $title, string $sub, array $glyphs, $photo = null)
     {
         $c = $this->rgb($hex);
-        $im = $this->canvas($w, $h);
-        $this->gradient($im, $w, $h, $c, $this->mix($c, [0, 0, 0], 0.30));
+        $tall = $h / $w > 0.6;
+        if ($photo) {
+            // Photo background with a brand-coloured fade behind the text.
+            $im = $this->coverCrop($photo, $w, $h);
+            $d = $this->mix($c, [0, 0, 0], 0.35);
+            $span = $tall ? $h : $w;
+            $end = (int) ($span * ($tall ? 0.62 : 0.72));
+            for ($i = 0; $i < $end; $i++) {
+                $col = imagecolorallocatealpha($im, $d[0], $d[1], $d[2], (int) (18 + 109 * ($i / $end) ** 1.6));
+                $tall ? imageline($im, 0, $i, $w, $i, $col) : imageline($im, $i, 0, $i, $h, $col);
+            }
+            $glyphs = [];
+        } else {
+            $im = $this->canvas($w, $h);
+            $this->gradient($im, $w, $h, $c, $this->mix($c, [0, 0, 0], 0.30));
+        }
         $white = $this->col($im, [255, 255, 255]);
         $soft = $this->col($im, [255, 255, 255], 85);
 
-        $tall = $h / $w > 0.6;
         $titleSize = $tall ? $w * 0.065 : min($h * 0.14, $w * 0.05);
         $subSize = $titleSize * ($tall ? 0.45 : 0.58);
         $textW = (int) ($tall ? $w * 0.84 : $w * 0.55);
