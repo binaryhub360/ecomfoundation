@@ -220,7 +220,7 @@
 							@if($logo != null)
 								<img src="{{ uploaded_asset($logo) }}" height="30" style="display:inline-block;">
 							@else
-								<img src="{{ static_asset('assets/img/logo.png') }}" height="30" style="display:inline-block;">
+								<img src="{{ brand_logo_url() }}" height="30" style="display:inline-block;">
 							@endif
 						</td>
 						<td style="font-size: 1.5rem;" class="text-right strong">
@@ -484,7 +484,7 @@
 												@if($orderDetail->product->thumbnail_img != null)
 													<img src="{{ uploaded_asset($orderDetail->product->thumbnail_img) }}" alt=""  height="50" style="display:inline-block;"> 
 												@else
-													<img src="{{ static_asset('assets/img/logo.png') }}" height="30" style="display:inline-block;">
+													<img src="{{ brand_logo_url() }}" height="30" style="display:inline-block;">
 												@endif
 											</td>
 										@endif

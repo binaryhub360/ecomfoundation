@@ -1295,6 +1295,21 @@ if (!function_exists('my_asset')) {
     }
 }
 
+if (!function_exists('brand_logo_url')) {
+    /**
+     * The shop logo: drawn from Website Name + Site Motto (System Setup) by
+     * App\Services\BrandLogo, else the bundled assets/img/logo.png.
+     */
+    function brand_logo_url()
+    {
+        $file = public_path(\App\Services\BrandLogo::PATH);
+        if (is_file($file)) {
+            return static_asset(\App\Services\BrandLogo::PATH) . '?v=' . filemtime($file);
+        }
+        return static_asset('assets/img/logo.png');
+    }
+}
+
 if (!function_exists('static_asset')) {
     /**
      * Generate an asset path for the application.

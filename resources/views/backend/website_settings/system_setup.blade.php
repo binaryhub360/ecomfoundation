@@ -35,6 +35,14 @@
                                 placeholder="{{ translate('Best eCommerce Website') }}"
                                 value="{{  get_setting('site_motto') }}">
                         </div>
+                        <!-- Brand logo drawn from the website name and motto -->
+                        <div class="form-group mb-4">
+                            <label class="col-from-label">{{ translate('Brand Logo') }}</label>
+                            <div class="p-3 border rounded bg-white">
+                                <img src="{{ brand_logo_url() }}" alt="{{ translate('Brand Logo') }}" style="max-width:100%;height:auto;max-height:90px">
+                            </div>
+                            <small class="text-muted">{{ translate('Drawn from the Frontend Website Name and the Site Motto, and redrawn when you save them. An uploaded Header Logo still takes its place in the storefront header.') }}</small>
+                        </div>
                         <!-- Uploaded image format -->
                         <div class="form-group mb-4">
                             <label class="col-from-label">{{translate('Uploaded image format')}}</label>

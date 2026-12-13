@@ -72,7 +72,7 @@
                     @if($logo != null)
                         <img loading="lazy" src="{{ uploaded_asset($logo) }}" height="36" style="display:inline-block;">
                     @else
-                        <img loading="lazy" src="{{ static_asset('assets/img/logo.png') }}" height="36" style="display:inline-block;">
+                        <img loading="lazy" src="{{ brand_logo_url() }}" height="36" style="display:inline-block;">
                     @endif
                 </td>
                 <td class="text-right strong" style="font-size: 1.5rem;">

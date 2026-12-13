@@ -489,6 +489,11 @@ class BusinessSettingsController extends Controller
         }
         Artisan::call('cache:clear');
 
+        // The logo carries the website name and motto: redraw it.
+        if (array_intersect(['website_name', 'site_motto', 'site_name'], array_filter($types, 'is_string'))) {
+            \App\Services\BrandLogo::generate();
+        }
+
         flash(translate("Settings updated successfully"))->success();
         // If the request from a tabs with tab input
         if ($request->has('tab')) {

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-8 -1 86 86">
+  <defs>
+    <linearGradient id="bag" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0FA36B"/>
+      <stop offset="1" stop-color="#006A4E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Icon: shopping bag in Bangladesh green, the flag's red disc, a delivery pin -->
+  <g>
+    <!-- handle -->
+    <path d="M22 26 V18 a13 13 0 0 1 26 0 V26" fill="none" stroke="#006A4E" stroke-width="5.5" stroke-linecap="round"/>
+    <!-- bag body -->
+    <path d="M6 24 H64 a4 4 0 0 1 4 4.3 L65.2 76 a6 6 0 0 1 -6 5.6 H10.8 a6 6 0 0 1 -6 -5.6 L2 28.3 A4 4 0 0 1 6 24 Z" fill="url(#bag)"/>
+    <!-- handle rivets -->
+    <circle cx="22" cy="31" r="2.6" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="48" cy="31" r="2.6" fill="#FFFFFF" opacity="0.9"/>
+    <!-- red disc, slightly left of centre as on the flag -->
+    <circle cx="33" cy="54" r="17" fill="#F42A41"/>
+    <!-- location pin -->
+    <path d="M33 40.5 a9 9 0 0 1 9 9 c0 6.8 -9 16 -9 16 s-9 -9.2 -9 -16 a9 9 0 0 1 9 -9 Z" fill="#FFFFFF"/>
+    <circle cx="33" cy="49.5" r="3.6" fill="#F42A41"/>
+  </g>
+</svg>

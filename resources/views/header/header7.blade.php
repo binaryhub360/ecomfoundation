@@ -21,7 +21,7 @@
                         @if ($header_logo != null)
                             <img id="header-logo-preview" src="{{ uploaded_asset($header_logo) }}" alt="{{ env('APP_NAME') }}" class="img-fluid">
                         @else 
-                            <img id="header-logo-preview" src="{{ static_asset('assets/img/logo.png') }}" alt="{{ env('APP_NAME') }}" class="img-fluid">
+                            <img id="header-logo-preview" src="{{ brand_logo_url() }}" alt="{{ env('APP_NAME') }}" class="img-fluid">
                         @endif
                     </a>
                 </div>

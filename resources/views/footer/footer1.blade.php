@@ -13,7 +13,7 @@
                                 alt="{{ env('APP_NAME') }}" height="45">
                         @else
                             <img class="lazyload h-45px" src="{{ static_asset('assets/img/placeholder-rect.jpg') }}"
-                                data-src="{{ static_asset('assets/img/logo.png') }}" alt="{{ env('APP_NAME') }}"
+                                data-src="{{ brand_logo_url() }}" alt="{{ env('APP_NAME') }}"
                                 height="45">
                         @endif
                     </a>
