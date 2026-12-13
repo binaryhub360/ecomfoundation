@@ -2761,6 +2761,14 @@
                                         <span class="aiz-side-nav-arrow" style="color: {{ get_setting('navbar_text_color') }}"></span>
                                     </a>
                                     <ul class="aiz-side-nav-list level-3">
+                                        @can('shipping_configuration')
+                                            <li class="aiz-side-nav-item">
+                                                <a href="{{route('checkout_settings.index')}}"
+                                                    class="aiz-side-nav-link {{ areActiveRoutes(['checkout_settings.index'])}}">
+                                                    <span class="aiz-side-nav-text" style="color: {{ get_setting('navbar_text_color') }}">{{translate('Checkout & Delivery Charge')}}</span>
+                                                </a>
+                                            </li>
+                                        @endcan
                                         @can('select_shipping_methods')
                                             <li class="aiz-side-nav-item">
                                                 <a href="{{route('shipping_configuration.shipping_method')}}"

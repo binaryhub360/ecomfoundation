@@ -838,6 +838,14 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin', 'prevent-ba
         Route::get('/get-cities-by-country', 'getCitiesByCountry')->name('get-cities-by-country');
     });
 
+    // Checkout & delivery charge (one-page checkout, Dhaka zone, bKash manual, COD SMS code)
+    Route::controller(\App\Http\Controllers\CheckoutSettingsController::class)->group(function () {
+        Route::get('/checkout-settings', 'index')->name('checkout_settings.index');
+        Route::post('/checkout-settings/update', 'update')->name('checkout_settings.update');
+        Route::post('/checkout-settings/bangladesh', 'bdSetup')->name('checkout_settings.bd_setup');
+        Route::post('/checkout-settings/test-sms', 'testSms')->middleware('throttle:5,1')->name('checkout_settings.test_sms');
+    });
+
     //Areas
     Route::resource('areas', AreaController::class);
     Route::controller(AreaController::class)->group(function () {

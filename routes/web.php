@@ -311,6 +311,8 @@ Route::group(['prefix' => 'checkout'], function () {
         Route::post('/updateDeliveryAddress', 'updateDeliveryAddress')->name('checkout.updateDeliveryAddress');
         Route::post('/updateBillingAddress', 'updateBillingAddress')->name('checkout.updateBillingAddress');
         Route::post('/updateDeliveryInfo', 'updateDeliveryInfo')->name('checkout.updateDeliveryInfo');
+        Route::post('/cod-otp/send', 'sendCodOtp')->middleware('throttle:10,1')->name('checkout.cod_otp.send');
+        Route::post('/cod-otp/verify', 'verifyCodOtp')->middleware('throttle:20,1')->name('checkout.cod_otp.verify');
     });
 });
 

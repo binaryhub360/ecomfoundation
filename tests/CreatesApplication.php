@@ -26,6 +26,7 @@ trait CreatesApplication
         if (!self::$securityMigrationsApplied) {
             $kernel->call('migrate', ['--path' => 'database/migrations/security', '--force' => true]);
             $kernel->call('migrate', ['--path' => 'database/migrations/sync', '--force' => true]);
+            $kernel->call('migrate', ['--path' => 'database/migrations/checkout', '--force' => true]);
             self::$securityMigrationsApplied = true;
         }
 

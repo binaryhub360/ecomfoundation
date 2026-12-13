@@ -264,7 +264,7 @@ class AddressController extends Controller
 
     public function getCitiesByCountry(Request $request)
     {
-        $cities = City::where('status', 1)->where('country_id', $request->country_id)->get();
+        $cities = City::where('status', 1)->where('country_id', $request->country_id)->orderBy('name')->get();
         $html = '<option value="">' . translate("Select City") . '</option>';
 
         foreach ($cities as $row) {

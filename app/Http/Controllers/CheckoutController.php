@@ -21,6 +21,10 @@ use Auth;
 use Hash;
 use Illuminate\Support\Facades\Validator;
 use App\Services\FacebookConversionService;
+use App\Services\MinimalCheckout;
+use App\Models\Area;
+use App\Models\City;
+use Illuminate\Support\Facades\Log;
 use Mail;
 
 class CheckoutController extends Controller
@@ -141,7 +145,8 @@ class CheckoutController extends Controller
                 }
             }
 
-            return view('frontend.checkout', compact('carts', 'address_id', 'total', 'carrier_list', 'shipping_info'));
+            $view = MinimalCheckout::enabled() ? 'frontend.checkout_minimal' : 'frontend.checkout';
+            return view($view, compact('carts', 'address_id', 'total', 'carrier_list', 'shipping_info'));
         }
         flash(translate('Please Select cart items to Proceed'))->error();
         return back();
@@ -150,6 +155,15 @@ class CheckoutController extends Controller
     //check the selected payment gateway and redirect to that controller accordingly
     public function checkout(Request $request)
     {
+        // One-page checkout: validates the form, signs the guest in, saves
+        // the address and re-prices delivery before the usual flow below.
+        if (MinimalCheckout::enabled()) {
+            $response = $this->prepareMinimalCheckout($request);
+            if ($response !== null) {
+                return $response;
+            }
+        }
+
         // if guest checkout, create user
         if(auth()->user() == null){
             $guest_user = $this->createUser($request->except('_token', 'payment_option'));
@@ -211,6 +225,16 @@ class CheckoutController extends Controller
                     'trx_id' => $request->trx_id,
                     'photo'  => $request->photo
                 );
+                $wallets = MinimalCheckout::manualWallets();
+                if (isset($wallets[$request->payment_option])) {
+                    $wallet = $wallets[$request->payment_option];
+                    $manual_payment_data['name'] = $wallet['label'] . ' (' . translate('send money') . ')'
+                        . ($request->filled('sender_number') ? ', ' . translate('from') . ' ' . $request->sender_number : '')
+                        . ', ' . translate('to') . ' ' . $wallet['number'];
+                    $manual_payment_data['sender_number'] = $request->sender_number;
+                    $manual_payment_data['to_number'] = $wallet['number'];
+                    $manual_payment_data['photo'] = null;
+                }
                 foreach ($combined_order->orders as $order) {
                     $order->manual_payment = 1;
                     $order->manual_payment_data = json_encode($manual_payment_data);
@@ -252,21 +276,21 @@ class CheckoutController extends Controller
         $user->email_verified_at = $isEmailVerificationEnabled != 1 ? date('Y-m-d H:m:s') : null;
         $user->save();
 
-        // Guest Account Opening and verification(if activated) eamil send
+        // Guest Account Opening and verification(if activated) eamil send.
+        // A mail failure (no SMTP yet) must not cancel the order.
         try {
             EmailUtility::customer_registration_email('registration_from_system_email_to_customer', $user, $password);
         } catch (\Exception $e) {
-            $success = 0;
-            $user->delete();
-        }
-
-        if($success == 0){
-            return $success;
+            Log::warning('Guest checkout welcome email failed: ' . $e->getMessage());
         }
 
         // Sending email verification Notification
         if($isEmailVerificationEnabled == 1){
-            EmailUtility::email_verification($user, 'customer');
+            try {
+                EmailUtility::email_verification($user, 'customer');
+            } catch (\Exception $e) {
+                Log::warning('Guest checkout verification email failed: ' . $e->getMessage());
+            }
         }
 
         // Customer Account Opening Email to Admin
@@ -329,6 +353,303 @@ class CheckoutController extends Controller
         Session::forget('guest_shipping_info');
 
         return $success;
+    }
+
+    // ------------------------------------------------------------------
+    // Minimal one-page checkout (Admin > Setup > Checkout Settings)
+    // ------------------------------------------------------------------
+
+    private function checkoutCarts(Request $request)
+    {
+        if (auth()->check()) {
+            return Cart::where('user_id', auth()->id())->active()->get();
+        }
+        $temp_user_id = $request->session()->get('temp_user_id');
+        return $temp_user_id ? Cart::where('temp_user_id', $temp_user_id)->active()->get() : collect();
+    }
+
+    /**
+     * Validates the one-page form, signs a guest in (creating the customer),
+     * saves a new address and re-prices delivery from that address.
+     * Returns a redirect when the order cannot go ahead, null when it can.
+     */
+    private function prepareMinimalCheckout(Request $request)
+    {
+        $back = function ($errors) use ($request) {
+            return redirect()->route('checkout')
+                ->withErrors($errors)
+                ->withInput($request->except('_token', 'trx_id'));
+        };
+
+        $carts = $this->checkoutCarts($request);
+        if ($carts->isEmpty()) {
+            flash(translate('Your cart is empty'))->warning();
+            return redirect()->route('home');
+        }
+
+        // Payment method: only what the page offered.
+        if (!in_array($request->payment_option, MinimalCheckout::allowedPaymentOptions($carts), true)) {
+            return $back(['payment_option' => translate('Please choose a payment method.')]);
+        }
+        if (MinimalCheckout::isManualWallet($request->payment_option)) {
+            $validator = Validator::make($request->all(), [
+                'trx_id' => ['required', 'string', 'min:6', 'max:30', 'regex:/^[A-Za-z0-9]+$/'],
+                'sender_number' => ['nullable', 'string', 'max:20'],
+            ], [
+                'trx_id.required' => translate('Please enter the Transaction ID (TrxID) of your payment.'),
+                'trx_id.*' => translate('The Transaction ID should be 6 to 30 letters and digits.'),
+            ]);
+            if ($validator->fails()) {
+                return $back($validator->errors());
+            }
+            if ($request->filled('sender_number')) {
+                $sender = MinimalCheckout::normalizePhone($request->sender_number);
+                if ($sender === null) {
+                    return $back(['sender_number' => translate('Enter the number you paid from, e.g. 01712345678.')]);
+                }
+                $request->merge(['sender_number' => MinimalCheckout::localPhone($sender)]);
+            }
+        }
+
+        $user = auth()->user();
+        $address = null;
+
+        if ($user != null && $request->input('address_mode') != 'new') {
+            // A saved address of this customer.
+            $address = Address::where('user_id', $user->id)->where('id', $request->address_id)->first();
+            if ($address == null) {
+                return $back(['address_id' => translate('Please choose a delivery address.')]);
+            }
+            $phone = MinimalCheckout::normalizePhone($address->phone) ?? MinimalCheckout::normalizePhone($user->phone);
+        } else {
+            // A new address (always for guests).
+            $emailMode = MinimalCheckout::emailMode();
+            $rules = [
+                'phone' => ['required', 'string', 'max:20'],
+                'address' => ['required', 'string', 'max:255'],
+                'city_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('cities', 'id')->where('status', 1)],
+                'area_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('areas', 'id')
+                    ->where('status', 1)->where('city_id', (int) $request->city_id)],
+            ];
+            if ($user == null) {
+                $rules['name'] = ['required', 'string', 'max:191'];
+                if ($emailMode != 'hidden') {
+                    $rules['email'] = [$emailMode == 'required' ? 'required' : 'nullable', 'email', 'max:191'];
+                }
+            }
+            $validator = Validator::make($request->all(), $rules, [
+                'city_id.required' => translate('Please select your district.'),
+                'address.required' => translate('Please write your full address (house, road, area).'),
+            ]);
+            if ($validator->fails()) {
+                return $back($validator->errors());
+            }
+
+            $phone = MinimalCheckout::normalizePhone($request->phone);
+            if ($phone === null) {
+                return $back(['phone' => translate('Enter a valid mobile number, e.g. 01712345678.')]);
+            }
+            if (!$request->filled('area_id') && Area::where('city_id', $request->city_id)->where('status', 1)->exists()) {
+                return $back(['area_id' => translate('Please select your thana / area.')]);
+            }
+        }
+
+        // Cash on delivery: the phone must have been verified by SMS code.
+        if ($request->payment_option == 'cash_on_delivery' && MinimalCheckout::codOtpEnabled()
+            && ($phone === null || $request->session()->get('checkout_cod_otp.verified') !== $phone)) {
+            return $back(['otp_code' => translate('Please verify your mobile number with the code we sent by SMS.')]);
+        }
+
+        if ($user == null) {
+            $user = $this->resolveMinimalGuest($request, $phone);
+            if (!$user instanceof User) {
+                return $back($user);
+            }
+
+            $temp_user_id = $request->session()->get('temp_user_id');
+            // A returning customer's own older cart rows are kept but left
+            // unselected, so only what is in this checkout gets ordered.
+            Cart::where('user_id', $user->id)->update(['status' => 0]);
+            Cart::where('temp_user_id', $temp_user_id)->update(['user_id' => $user->id, 'temp_user_id' => null]);
+
+            auth()->login($user);
+            $request->session()->regenerate();
+            Session::forget('temp_user_id');
+            Session::forget('guest_shipping_info');
+        }
+
+        if ($address == null) {
+            // The same address typed again (returning customer) is reused.
+            $address = Address::where('user_id', $user->id)
+                ->where('city_id', (int) $request->city_id)
+                ->where('area_id', $request->filled('area_id') ? (int) $request->area_id : null)
+                ->where('address', trim($request->address))
+                ->where('phone', $phone)
+                ->first();
+        }
+
+        if ($address == null) {
+            $city = City::find($request->city_id);
+            $address = new Address;
+            $address->user_id = $user->id;
+            $address->address = trim($request->address);
+            $address->country_id = $city->country_id;
+            $address->state_id = get_setting('has_state') == 1 ? $city->state_id : null;
+            $address->city_id = $city->id;
+            $address->area_id = $request->filled('area_id') ? (int) $request->area_id : null;
+            $address->postal_code = $request->input('postal_code');
+            $address->phone = $phone;
+            $address->set_billing = 1;
+            $address->set_default = Address::where('user_id', $user->id)->exists() ? 0 : 1;
+            $address->save();
+        }
+
+        if (empty($user->phone) && $phone) {
+            $user->phone = $phone;
+            $user->save();
+        }
+
+        // Re-price delivery from the address actually used for the order.
+        $carts = Cart::where('user_id', $user->id)->active()->get();
+        $shipping_info = [
+            'country_id' => $address->country_id,
+            'city_id' => $address->city_id,
+            'area_id' => $address->area_id,
+        ];
+        foreach ($carts as $key => $cartItem) {
+            $cartItem->address_id = $address->id;
+            $cartItem->billing_address = $address->id;
+            if ($cartItem->shipping_type == 'pickup_point') {
+                $cartItem->shipping_cost = 0;
+            } elseif ($cartItem->shipping_type != 'carrier') {
+                $cartItem->shipping_type = 'home_delivery';
+                $cartItem->shipping_cost = getShippingCost($carts, $key, $shipping_info);
+            }
+            $cartItem->save();
+        }
+
+        $request->session()->forget('checkout_cod_otp');
+        return null;
+    }
+
+    /**
+     * The customer for a guest order: the existing customer with this phone
+     * when the phone was just verified by SMS code, otherwise a new account.
+     * Returns the user, or an error array for the form.
+     */
+    private function resolveMinimalGuest(Request $request, string $phone)
+    {
+        if ($request->session()->get('checkout_cod_otp.verified') === $phone) {
+            // The original account when earlier unverified orders made more.
+            $existing = User::where('phone', $phone)->where('user_type', 'customer')->where('banned', 0)->oldest('id')->first();
+            if ($existing != null) {
+                return $existing;
+            }
+        }
+
+        $email = MinimalCheckout::emailMode() == 'hidden' ? null : (trim((string) $request->email) ?: null);
+        if ($email !== null && User::where('email', $email)->exists()) {
+            return ['email' => translate('This email already has an account. Log in, or leave the email empty.')];
+        }
+
+        $password = \Illuminate\Support\Str::random(16);
+        $user = new User();
+        $user->name = trim($request->name);
+        $user->email = $email;
+        $user->phone = $phone;
+        $user->password = Hash::make($password);
+        $user->email_verified_at = now();
+        $user->save();
+
+        if ($email !== null) {
+            try {
+                EmailUtility::customer_registration_email('registration_from_system_email_to_customer', $user, $password);
+            } catch (\Exception $e) {
+                Log::warning('Guest checkout welcome email failed: ' . $e->getMessage());
+            }
+        }
+        if (get_email_template_data('customer_reg_email_to_admin', 'status') == 1) {
+            try {
+                EmailUtility::customer_registration_email('customer_reg_email_to_admin', $user, null);
+            } catch (\Exception $e) {
+            }
+        }
+
+        return $user;
+    }
+
+    /** Sends a cash-on-delivery verification code to the checkout phone. */
+    public function sendCodOtp(Request $request)
+    {
+        if (!MinimalCheckout::enabled() || !MinimalCheckout::codOtpEnabled()) {
+            return response()->json(['status' => false, 'message' => translate('Verification is not required.')]);
+        }
+
+        $phone = MinimalCheckout::normalizePhone($request->phone);
+        if ($phone === null && auth()->check() && $request->filled('address_id')) {
+            $address = Address::where('user_id', auth()->id())->where('id', $request->address_id)->first();
+            $phone = MinimalCheckout::normalizePhone(optional($address)->phone) ?? MinimalCheckout::normalizePhone(auth()->user()->phone);
+        }
+        if ($phone === null) {
+            return response()->json(['status' => false, 'message' => translate('Enter a valid mobile number, e.g. 01712345678.')]);
+        }
+        if ($request->session()->get('checkout_cod_otp.verified') === $phone) {
+            return response()->json(['status' => true, 'verified' => true]);
+        }
+
+        $state = $request->session()->get('checkout_cod_otp', []);
+        $sentAt = $state['sent_at'] ?? 0;
+        if (($state['phone'] ?? null) === $phone && time() - $sentAt < 60) {
+            return response()->json(['status' => true, 'message' => translate('A code was sent a moment ago. Please wait a minute before asking again.'), 'phone' => MinimalCheckout::localPhone($phone)]);
+        }
+        $sends = ($state['window_start'] ?? 0) > time() - 3600 ? ($state['sends'] ?? 0) : 0;
+        if ($sends >= 5) {
+            return response()->json(['status' => false, 'message' => translate('Too many codes requested. Please try again later.')]);
+        }
+
+        $code = (string) random_int(1000, 9999);
+        $message = translate('Your order verification code is') . ' ' . $code . ' - ' . get_setting('site_name');
+        if (!MinimalCheckout::sendSms($phone, $message)) {
+            return response()->json(['status' => false, 'message' => translate('We could not send the SMS. Please try again or choose another payment method.')]);
+        }
+        if (app()->environment('local')) {
+            Log::info("Checkout COD code for {$phone}: {$code}");
+        }
+
+        $request->session()->put('checkout_cod_otp', [
+            'phone' => $phone,
+            'hash' => hash_hmac('sha256', $code, config('app.key')),
+            'expires' => time() + 300,
+            'attempts' => 0,
+            'sent_at' => time(),
+            'sends' => $sends + 1,
+            'window_start' => $sends == 0 ? time() : $state['window_start'],
+        ]);
+
+        return response()->json(['status' => true, 'message' => translate('We have sent a 4-digit code to') . ' ' . MinimalCheckout::localPhone($phone), 'phone' => MinimalCheckout::localPhone($phone)]);
+    }
+
+    /** Checks the code; on success the phone counts as verified for this checkout. */
+    public function verifyCodOtp(Request $request)
+    {
+        $state = $request->session()->get('checkout_cod_otp', []);
+        if (empty($state['hash']) || time() > ($state['expires'] ?? 0)) {
+            return response()->json(['status' => false, 'message' => translate('The code has expired. Please ask for a new one.')]);
+        }
+        if (($state['attempts'] ?? 0) >= 5) {
+            return response()->json(['status' => false, 'message' => translate('Too many wrong codes. Please ask for a new one.')]);
+        }
+
+        $state['attempts'] = ($state['attempts'] ?? 0) + 1;
+        $code = preg_replace('/\D+/', '', strtr((string) $request->otp_code, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']));
+
+        if (!hash_equals($state['hash'], hash_hmac('sha256', $code, config('app.key')))) {
+            $request->session()->put('checkout_cod_otp', $state);
+            return response()->json(['status' => false, 'message' => translate('That code is not correct.')]);
+        }
+
+        $request->session()->put('checkout_cod_otp', ['verified' => $state['phone']]);
+        return response()->json(['status' => true, 'message' => translate('Mobile number verified.')]);
     }
 
     //redirects to this method after a successfull checkout
@@ -744,17 +1065,22 @@ class CheckoutController extends Controller
                 Cart::where('user_id', $user->id)->active()->get() :
                 Cart::where('temp_user_id', $request->session()->get('temp_user_id'))->active()->get();
 
-        $carts->toQuery()->update(['address_id' => $request->address_id]);
+        // Guests, and signed-in customers typing a new address on the
+        // one-page checkout, send the location itself instead of an address.
+        $byLocation = $user == null || $request->input('address_mode') == 'new';
 
-        $country_id = $user != null ?
-                    Address::findOrFail($request->address_id)->country_id :
-                    $request->address_id;
-        $city_id = $user != null ?
-                    Address::findOrFail($request->address_id)->city_id :
-                    $request->city_id;
-        $area_id = $user != null ?
-                    Address::findOrFail($request->address_id)->area_id :
-                    $request->area_id;
+        if ($byLocation) {
+            $country_id = $request->address_id;
+            $city_id = $request->city_id;
+            $area_id = $request->area_id;
+            $carts->toQuery()->update(['address_id' => 0]);
+        } else {
+            $address = Address::where('user_id', $user->id)->findOrFail($request->address_id);
+            $country_id = $address->country_id;
+            $city_id = $address->city_id;
+            $area_id = $address->area_id;
+            $carts->toQuery()->update(['address_id' => $address->id]);
+        }
 
                     
         $shipping_info['country_id'] = $country_id;
@@ -786,7 +1112,7 @@ class CheckoutController extends Controller
             } else {
                 $cartItem['shipping_cost'] = getShippingCost($carts, $key, $shipping_info);
             }
-            $cartItem['address_id'] = $user != null ? $request->address_id : 0;
+            $cartItem['address_id'] = $byLocation ? 0 : $address->id;
             $cartItem['shipping_type'] = $default_shipping_type;
             $cartItem['carrier_id'] = $default_carrier_id;
             $cartItem->save();
@@ -797,7 +1123,9 @@ class CheckoutController extends Controller
         return array(
             'delivery_info' => view('frontend.partials.cart.delivery_info', compact('carts', 'carrier_list', 'shipping_info'))->render(),
             'cart_summary' => view('frontend.partials.cart.cart_summary', compact('carts', 'proceed'))->render(),
-            'carrier_count' => count($carrier_list)
+            'carrier_count' => count($carrier_list),
+            'shipping_total' => single_price($carts->sum('shipping_cost')),
+            'zone_label' => MinimalCheckout::zoneLabel($shipping_info),
         );
     }
 
@@ -828,12 +1156,11 @@ class CheckoutController extends Controller
 
         $user_carts = $carts->toQuery()->where('owner_id', $request->user_id)->get();
 
-        $country_id = $user != null ?
-                    Address::findOrFail($carts[0]->address_id)->country_id : $request->country_id;
-        $city_id = $user != null ?
-                    Address::findOrFail($carts[0]->address_id)->city_id : $request->city_id;
-        $area_id = $user != null ?
-                    Address::findOrFail($carts[0]->address_id)->area_id : $request->area_id;
+        $savedAddress = ($user != null && $request->input('address_mode') != 'new')
+                    ? Address::where('user_id', $user->id)->findOrFail($carts[0]->address_id) : null;
+        $country_id = $savedAddress ? $savedAddress->country_id : $request->country_id;
+        $city_id = $savedAddress ? $savedAddress->city_id : $request->city_id;
+        $area_id = $savedAddress ? $savedAddress->area_id : $request->area_id;
         $shipping_info['country_id'] = $country_id;
         $shipping_info['city_id'] = $city_id;
         $shipping_info['area_id'] = $area_id;   
@@ -848,7 +1175,11 @@ class CheckoutController extends Controller
                 }
                 $cartItem['shipping_cost'] = 0;
                 if ($cartItem['shipping_type'] == 'home_delivery') {
-                    $cartItem['shipping_cost'] = getShippingCost($carts, $key, $shipping_info);
+                    // getShippingCost() indexes the full cart, not this seller's rows.
+                    $index = $carts->search(function ($row) use ($cartItem) {
+                        return $row->id == $cartItem->id;
+                    });
+                    $cartItem['shipping_cost'] = getShippingCost($carts, $index, $shipping_info);
                 }
             } else {
                 $cartItem['shipping_type'] = 'carrier';

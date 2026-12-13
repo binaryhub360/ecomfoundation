@@ -1033,18 +1033,14 @@ function getShippingCost($carts, $index, $shipping_info = '', $carrier = '')
             return Shop::where('user_id', $product->user_id)->first()->shipping_cost / count($seller_products[$product->user_id]);
         }
     } elseif ($shipping_type == 'area_wise_shipping') {
-         if (isset($shipping_info['area_id']) && $shipping_info['area_id'] !== null && $shipping_info['area_id']!=0) {
-            $area = Area::where('id', $shipping_info['area_id'])->first();
-        } else {
-            $area = City::where('id', $shipping_info['city_id'])->first();
-        }
-
-
-        if ($area != null) {
+        // One charge per seller parcel, spread over that seller's cart rows.
+        // Inside/outside Dhaka or district/thana rates, see MinimalCheckout.
+        $cost = \App\Services\MinimalCheckout::areaCost(is_array($shipping_info) ? $shipping_info : []);
+        if ($cost !== null) {
             if ($product->added_by == 'admin') {
-                return $area->cost / count($admin_products);
+                return $cost / count($admin_products);
             } else {
-                return $area->cost / count($seller_products[$product->user_id]);
+                return $cost / count($seller_products[$product->user_id]);
             }
         }
         return 0;
