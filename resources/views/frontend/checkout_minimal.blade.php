@@ -23,6 +23,9 @@
     $wallets = \App\Services\MinimalCheckout::manualWallets();
     $onlineMethods = get_activate_payment_methods();
     $offlineMethods = ($user && addon_is_activated('offline_payment')) ? get_all_manual_payment_methods() : collect();
+    $codBlockers = $codAvailable ? [] : \App\Services\MinimalCheckout::codBlockers($carts);
+    $walletPay = $user && get_setting('wallet_system') == 1 && $user->balance >= $total;
+    $hasPaymentOption = $codAvailable || count($wallets) || $onlineMethods->count() || $offlineMethods->count() || $walletPay;
     $defaultPayment = old('payment_option', $codAvailable ? 'cash_on_delivery'
         : (count($wallets) ? array_key_first($wallets) : optional($onlineMethods->first())->name));
     $showDeliveryChoice = get_setting('shipping_type') == 'carrier_wise_shipping'
@@ -177,6 +180,21 @@
                         <div class="card-body p-3 p-md-4">
                             <h2 class="fs-17 fw-700 mb-3"><span class="mc-step">2</span>{{ translate('Payment') }}</h2>
 
+                            @if (count($codBlockers))
+                                <div class="alert {{ $hasPaymentOption ? 'alert-warning' : 'alert-danger' }} rounded-0 fs-14 mb-3" id="mc-cod-blocked">
+                                    <strong>{{ implode(', ', $codBlockers) }}</strong>
+                                    {{ count($codBlockers) == 1 ? translate('is not available for Cash on Delivery.') : translate('are not available for Cash on Delivery.') }}
+                                    @if (!$hasPaymentOption)
+                                        {{ translate('Remove it from your cart to pay on delivery.') }}
+                                    @endif
+                                    <a href="{{ route('cart') }}" class="fw-700 d-inline-block">{{ translate('Edit cart') }}</a>
+                                </div>
+                            @elseif (!$hasPaymentOption)
+                                <div class="alert alert-danger rounded-0 fs-14 mb-3" id="mc-cod-blocked">
+                                    {{ translate('No payment method is available right now. Please contact us to place your order.') }}
+                                </div>
+                            @endif
+
                             @if ($codAvailable)
                                 <label class="aiz-megabox d-block mb-2">
                                     <input type="radio" name="payment_option" value="cash_on_delivery" @if ($defaultPayment == 'cash_on_delivery') checked @endif>
@@ -284,7 +302,7 @@
 
                     <!-- Confirm -->
                     <div class="mc-confirm-bar">
-                        <button type="button" onclick="mcSubmit(this)" id="submitOrderBtn"
+                        <button type="button" onclick="mcSubmit(this)" id="submitOrderBtn" @if (!$hasPaymentOption) disabled @endif
                             class="btn btn-primary btn-block fs-16 fw-700 rounded-0 py-3">
                             <span class="btn-text">{{ translate('Confirm Order') }} &middot; <span class="mc-total-text"></span></span>
                             <span class="btn-loader d-none"><i class="las la-spinner la-spin"></i> {{ translate('Processing...') }}</span>
@@ -354,6 +372,7 @@
             phone: @json(translate('Enter a valid mobile number, e.g. 01712345678.')),
             trx: @json(translate('Please enter the Transaction ID (TrxID) of your payment.')),
             address: @json(translate('Please choose a delivery address.')),
+            payment: @json(translate('Please choose a payment method.')),
             minimum: @json(translate('Your order amount is less than the minimum order amount')),
             noArea: @json(translate('Select thana / area'))
         };
@@ -524,6 +543,12 @@
                 if ($.trim($phone.val()) && !bdPhone($phone.val())) { bad($phone[0]); AIZ.plugins.notify('danger', T.phone); }
             }
             var $checked = $('input[name="payment_option"]:checked');
+            if (!$checked.length) {
+                AIZ.plugins.notify('danger', T.payment);
+                var $box = $('#mc-cod-blocked');
+                ($box.length ? $box : $('input[name="payment_option"]').first()).closest('.card')[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return false;
+            }
             if (($checked.data('wallet') || $checked.data('offline')) && !$.trim($('#trx_id').val())) {
                 bad($('#trx_id')[0]);
                 AIZ.plugins.notify('danger', T.trx);

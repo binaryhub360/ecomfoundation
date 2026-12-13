@@ -241,6 +241,28 @@ class MinimalCheckoutTest extends TestCase
             ->assertSee('Dhaka');
     }
 
+    public function test_item_without_cod_is_named_instead_of_an_empty_payment_section(): void
+    {
+        $temp = $this->guestCart();
+        $spoon = $this->makeProduct($this->makeUser('seller'), 90, 10, ['name' => 'Spoon Holder', 'cash_on_delivery' => 0]);
+        Cart::forceCreate([
+            'temp_user_id' => $temp, 'owner_id' => $spoon->user_id, 'product_id' => $spoon->id,
+            'variation' => '', 'price' => 90, 'tax' => 0, 'shipping_cost' => 0,
+            'shipping_type' => 'home_delivery', 'discount' => 0, 'quantity' => 1, 'status' => 1,
+        ]);
+
+        $page = $this->withSession(['temp_user_id' => $temp])->get('/checkout')->assertOk();
+        $page->assertSee('Spoon Holder')->assertSee('is not available for Cash on Delivery.');
+        $page->assertDontSee('value="cash_on_delivery"', false);
+        $this->assertMatchesRegularExpression('/id="submitOrderBtn"\s+disabled/', $page->getContent());
+
+        // With bKash on there is still a way to pay, and the button works.
+        $this->settings(['manual_wallet_bkash_status' => 1, 'manual_wallet_bkash_number' => '01811111111']);
+        $page = $this->withSession(['temp_user_id' => $temp])->get('/checkout')->assertOk();
+        $page->assertSee('value="bkash_manual"', false);
+        $this->assertDoesNotMatchRegularExpression('/id="submitOrderBtn"\s+disabled/', $page->getContent());
+    }
+
     public function test_admin_settings_page_and_save(): void
     {
         $admin = $this->makeUser('admin');

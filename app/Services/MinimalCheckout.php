@@ -196,6 +196,22 @@ class MinimalCheckout
         return true;
     }
 
+    /** Names of the cart products that keep cash on delivery off. */
+    public static function codBlockers($carts): array
+    {
+        if (get_setting('cash_payment') != 1) {
+            return [];
+        }
+        $names = [];
+        foreach ($carts as $cartItem) {
+            $product = get_single_product($cartItem['product_id']);
+            if ($product != null && ($product->digital == 1 || $product->cash_on_delivery == 0)) {
+                $names[] = $product->getTranslation('name');
+            }
+        }
+        return array_values(array_unique($names));
+    }
+
     /** Every payment_option value the checkout page offers for these carts. */
     public static function allowedPaymentOptions($carts): array
     {

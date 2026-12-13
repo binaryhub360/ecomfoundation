@@ -851,7 +851,7 @@
                                 <div>
                                     <div class="d-flex align-items-center mt-3 mb-2">
                                         <label class="aiz-switch aiz-switch-blue mb-0 pr-2">
-                                            <input type="checkbox" name="cash_on_delivery" value="1">
+                                            <input type="checkbox" name="cash_on_delivery" value="1" @if (get_setting('cash_payment') == 1) checked @endif>
                                             <span></span>
                                         </label>
                                         <span class="fs-14 fw-400 d-block" style="margin-top: -6px">{{ translate('Cash on delivery available') }}</span>
