@@ -47,6 +47,7 @@ class MarketplaceDemo extends Command
         {--set-bdt-currency : Make BDT the system default currency (refused when non-demo products exist)}
         {--hide-sample-categories : Un-feature the installer\'s empty "Demo category N" rows}
         {--photos : Replace the generated demo images with the CC0 photos listed in database/demo/marketplace_images.php}
+        {--photos-only : Only redraw images whose photo changed in that list; seed nothing}
         {--password= : Password for the demo vendor logins (random if omitted)}
         {--remove : Remove the demo data this command created}';
 
@@ -85,6 +86,19 @@ class MarketplaceDemo extends Command
         if (!$this->dry && (!function_exists('imagettftext') || !is_file($this->fontText) || !is_file($this->fontGlyph))) {
             $this->error('PHP GD with FreeType and the theme fonts are required to draw the demo images.');
             return self::FAILURE;
+        }
+
+        if ($this->option('photos-only')) {
+            if ($this->dry) {
+                $this->error('--photos-only cannot be combined with --dry-run.');
+                return self::FAILURE;
+            }
+            $this->line('Applying photos...');
+            $this->applyPhotos();
+            Artisan::call('cache:clear');
+            $this->newLine();
+            $this->table(['Record', 'Created'], collect($this->created)->map(fn ($n, $k) => [$k, $n])->values()->all());
+            return self::SUCCESS;
         }
 
         if (!$this->checkCurrency()) {

@@ -186,11 +186,11 @@ return array (
   ),
   'product-rice-bran-oil' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2Zyb2lsX2Nvb2tpbmdfb2lsX2ZhdC1pbWFnZS1reWJiMDM4Ny5qcGc.jpg',
-    'title' => 'Measuring olive oil',
+    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHgxMTU5NTEzLWltYWdlLWt3eXIzc2l2LmpwZw.jpg',
+    'title' => NULL,
     'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/6020745/photo-image-public-domain-hand-person',
+    'source' => 'https://www.rawpixel.com/image/5961541/free-public-domain-cc0-photo',
   ),
   'product-chinigura-aromatic-rice' => 
   array (
@@ -210,19 +210,19 @@ return array (
   ),
   'product-red-rice-lal-chal' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyZWVyYW5nZXBleGVsczAzMzkzLWltYWdlLWt3dnlpbWFoLmpwZw.jpg',
-    'title' => 'Separating red rice white rice',
-    'creator' => NULL,
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTExL2ZsNTE0MzE0NDQ3MzQtaW1hZ2UuanBn.jpg',
+    'title' => 'Cooked brown rice white background',
+    'creator' => 'U.S. Department of Agriculture',
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/5927658/photo-image-public-domain-hands-food',
+    'source' => 'https://www.rawpixel.com/image/8731984/photo-image-white-background-public-domain-food',
   ),
   'product-miniket-rice' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHgxNjAzNTI2LWltYWdlLWt3dnZtZ2hyLmpwZw.jpg',
-    'title' => 'Free hand holding white rice',
+    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg4NTU1MDItaW1hZ2Uta3d2dXlhMHcuanBn.jpg',
+    'title' => 'Free rice image',
     'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/5909615/image-background-public-domain-hand',
+    'source' => 'https://www.rawpixel.com/image/5905176/free-rice-image-public-domain-food-cc0-photo',
   ),
   'product-traditional-rice-flour-chaler-gura' => 
   array (
@@ -546,27 +546,27 @@ return array (
   ),
   'product-womens-casual-kurti' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/KDQ60E3BPD.jpg',
-    'title' => 'Woman Dress',
-    'creator' => 'Valeria Boltneva',
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvZmlsZXMvd2Vic2l0ZS8yMDIzLTExL21ldDEwMzUwMC1pbWFnZS5qcGc.jpg',
+    'title' => 'Vintage red floral dress',
+    'creator' => 'themet',
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/woman-dress-KDQ60E3BPD',
+    'source' => 'https://www.rawpixel.com/image/12850623/dress',
   ),
   'product-traditional-cotton-saree' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA0L3Vwd2s2MTgzNDM5NC13aWtpbWVkaWEtaW1hZ2Uta293cHd1Z2UuanBn.jpg',
-    'title' => 'Pink Indian dress woman dancing',
-    'creator' => NULL,
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/TNYTJ4YJBD.jpg',
+    'title' => 'Colorful Sari',
+    'creator' => 'Seacoast Sage',
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/3301554/free-photo-image-skirt-dancer-indian-dance-images-pictures',
+    'source' => 'https://stocksnap.io/photo/colorful-sari-TNYTJ4YJBD',
   ),
   'product-three-piece-salwar-kameez-set' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA1L3NrNTUyMC1pbWFnZS1rd3Z4N202MS5qcGc.jpg',
-    'title' => 'Free Indian wedding photo',
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA4L2xyL21pYTk2Mzk0LWltYWdlLmpwZw.jpg',
+    'title' => 'Fringe warp-twined heading, embroidered cloth',
     'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/5919721/free-indian-wedding-photo-public-domain-cc0',
+    'source' => 'https://www.rawpixel.com/image/7651784/image-vintage-art-public-domain',
   ),
   'product-mens-cotton-panjabi' => 
   array (
@@ -578,19 +578,19 @@ return array (
   ),
   'product-mens-canvas-sneakers' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/53ZL5GR6DC.jpg',
-    'title' => 'Nike Sneakers',
-    'creator' => 'Redd Angelo',
+    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJlZXJhbmdlcGV4ZWxzMDMzOTctaW1hZ2Uta3d5c3l1MmguanBn.jpg',
+    'title' => NULL,
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/nike-sneakers-53ZL5GR6DC',
+    'source' => 'https://www.rawpixel.com/image/5973685/free-public-domain-cc0-photo',
   ),
   'product-wireless-bluetooth-headphones' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/NOLZXJLYKF.jpg',
-    'title' => 'Woman Headphones',
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/EXCBJA3FFQ.jpg',
+    'title' => 'Wireless Headphones',
     'creator' => 'Burst',
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/woman-headphones-NOLZXJLYKF',
+    'source' => 'https://stocksnap.io/photo/wireless-headphones-EXCBJA3FFQ',
   ),
   'product-usb-c-fast-charger-25w' => 
   array (
@@ -602,11 +602,11 @@ return array (
   ),
   'product-wireless-mouse' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/R66E2T133W.jpg',
-    'title' => 'Macbook Laptop',
-    'creator' => 'Pawel Kadysz',
+    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvYTAxMC1tYXJrdXNzcGlza2Utbm92MTgtbXNwXzE0MDdfMjYyOS5qcGc.jpg',
+    'title' => 'Workspace laptop wireless mouse',
+    'creator' => 'Markus Spiske',
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/macbook-laptop-R66E2T133W',
+    'source' => 'https://www.rawpixel.com/image/537539/free-photo-image-notebook-desk-laptop',
   ),
   'product-smart-watch-with-heart-rate-display' => 
   array (
@@ -698,11 +698,11 @@ return array (
   ),
   'product-gentle-face-wash' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/J5NA9NR09Y.jpg',
-    'title' => 'Child Boy',
-    'creator' => 'Matthias Zomer',
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyYm90dGxlX3NvYXBfbGlxdWlkX3NvYXAtaW1hZ2Uta3ljaHlmZHEuanBn.jpg',
+    'title' => NULL,
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/child-boy-J5NA9NR09Y',
+    'source' => 'https://www.rawpixel.com/image/6069355/free-public-domain-cc0-photo',
   ),
   'product-moisturizing-cream' => 
   array (
@@ -722,11 +722,11 @@ return array (
   ),
   'product-matte-lipstick' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/UUW7JAWUU1.jpg',
-    'title' => 'Woman Lipstick',
-    'creator' => 'Burst',
+    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvaXMxNTU4OC1pbWFnZS1rd3Z3dDNlMS5qcGc.jpg',
+    'title' => 'Red lipstick blue background',
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/woman-lipstick-UUW7JAWUU1',
+    'source' => 'https://www.rawpixel.com/image/5916923/image-background-public-domain-blue',
   ),
   'product-yoga-mat-6mm' => 
   array (
@@ -818,27 +818,27 @@ return array (
   ),
   'category-health-beauty' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/QGRV9ZQ8U6.jpg',
-    'title' => 'Wellness Cosmetics',
-    'creator' => 'Authentic Stock',
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyaHlnaWVuZV9jbGVhbmxpbmVzc19za2luY2FyZV84NzA3NjMtaW1hZ2Uta3oyZTQ4amguanBn.jpg',
+    'title' => 'Skincare bottles, Location unknown, Aug',
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/wellness-cosmetics-QGRV9ZQ8U6',
+    'source' => 'https://www.rawpixel.com/image/6112549/skincare-bottles-location-unknown-aug-2015',
   ),
   'category-food-beverages' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/PE8YZZQ8A1.jpg',
-    'title' => 'Crackers Snack',
-    'creator' => 'Piotr Lohunko',
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/S8R40BSJFQ.jpg',
+    'title' => 'Food Eat',
+    'creator' => 'Cecilia Par',
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/crackers-snack-PE8YZZQ8A1',
+    'source' => 'https://stocksnap.io/photo/food-eat-S8R40BSJFQ',
   ),
   'category-sports-outdoors' => 
   array (
-    'url' => 'https://live.staticflickr.com/65535/54448345255_48665a0e11_b.jpg',
-    'title' => 'Hattie James Women\'s fitness Gym girl, Gym Model, Fitness model',
-    'creator' => 'HattieJamesShots',
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyZm9vdGJhbGxfZm9vdGJhbGxfcGl0Y2hfcnVzaF8xLWltYWdlLWt6MmU1aDA1LmpwZw.jpg',
+    'title' => 'Closeup Adidas football grass, location',
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://www.flickr.com/photos/202591063@N02/54448345255',
+    'source' => 'https://www.rawpixel.com/image/6112751/photo-image-public-domain-free-grass',
   ),
   'category-books-stationery' => 
   array (
@@ -922,27 +922,27 @@ return array (
   ),
   'category-tea-beverages' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/YGNEZY5VY9.jpg',
-    'title' => 'Tea Cup',
-    'creator' => 'Maria Shanina',
+    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJ0ZWVfc2VydmljZV9lYXJsX2dyYXlfMC1pbWFnZS1reWJjbW5ody5qcGc.jpg',
+    'title' => 'Ceramic tea cup close up',
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/tea-cup-YGNEZY5VY9',
+    'source' => 'https://www.rawpixel.com/image/6031450/photo-image-public-domain-floral-bubbles',
   ),
   'category-mens-clothing' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/OERP9XI9YB.jpg',
-    'title' => 'Suit Tie',
-    'creator' => 'Michal Kulesza',
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/C8C6M7BSEX.jpg',
+    'title' => 'Plant Garden',
+    'creator' => 'Clark Street Mercantile',
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/suit-tie-OERP9XI9YB',
+    'source' => 'https://stocksnap.io/photo/plant-garden-C8C6M7BSEX',
   ),
   'category-womens-clothing' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/WSWGDBT8X9.jpg',
-    'title' => 'Woman Fashion',
-    'creator' => 'Matt Moloney',
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL3NrMzUwOC1pbWFnZS1rd3Z4OXY1My5qcGc.jpg',
+    'title' => 'Free wardrobe image',
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/woman-fashion-WSWGDBT8X9',
+    'source' => 'https://www.rawpixel.com/image/5920127/photo-image-public-domain-shirt-blue',
   ),
   'category-kids-clothing' => 
   array (
@@ -954,27 +954,27 @@ return array (
   ),
   'category-traditional-wear' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI0LTAyL2xyL3djemVtdjM5NXMtaW1hZ2UuanBn.jpg',
-    'title' => 'European woman wearing Indian clothes',
-    'creator' => NULL,
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/DC17RTS8K9.jpg',
+    'title' => 'Colorful Sari',
+    'creator' => 'Seacoast Sage',
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/13969387/image-face-flower-frame',
+    'source' => 'https://stocksnap.io/photo/colorful-sari-DC17RTS8K9',
   ),
   'category-t-shirts-shirts' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/PLFB4I53U4.jpg',
-    'title' => 'Shirt Tshirt',
-    'creator' => 'Pawel Kadysz',
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTA0L2JzMjQyLWltYWdlLmpwZw.jpg',
+    'title' => 'Stack of folded t-shirts',
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/shirt-tshirt-PLFB4I53U4',
+    'source' => 'https://www.rawpixel.com/image/11515803/stack-folded-t-shirts',
   ),
   'category-pants-trousers' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/1ZSNQTSXVM.jpg',
-    'title' => 'Suit Blazer',
-    'creator' => 'Olu Eletu',
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/QBSVGRFT2Y.jpg',
+    'title' => 'Blue Denim',
+    'creator' => 'it\'s me neosiam',
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/suit-blazer-1ZSNQTSXVM',
+    'source' => 'https://stocksnap.io/photo/blue-denim-QBSVGRFT2Y',
   ),
   'category-sarees' => 
   array (
@@ -1010,11 +1010,11 @@ return array (
   ),
   'category-mobile-phones' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/ONCJB6GHAY.jpg',
-    'title' => 'Mobile Phone',
-    'creator' => 'Erik Lucatero',
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/QK8UF7C718.jpg',
+    'title' => 'Office Work',
+    'creator' => 'Negative Space',
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/mobile-phone-ONCJB6GHAY',
+    'source' => 'https://stocksnap.io/photo/office-work-QK8UF7C718',
   ),
   'category-mobile-accessories' => 
   array (
@@ -1034,11 +1034,11 @@ return array (
   ),
   'category-computer-accessories' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/BA9AFFE0BF.jpg',
-    'title' => 'Mac Keyboard',
-    'creator' => 'Damian Zaleski',
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/QUU0AQABSN.jpg',
+    'title' => 'Home Office',
+    'creator' => 'Design by Matt',
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/mac-keyboard-BA9AFFE0BF',
+    'source' => 'https://stocksnap.io/photo/home-office-QUU0AQABSN',
   ),
   'category-audio-headphones' => 
   array (
@@ -1138,11 +1138,11 @@ return array (
   ),
   'category-baby-care' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/8J6SO4AGN0.jpg',
-    'title' => 'Hands Baby',
-    'creator' => 'Liane Metzler',
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL3NrMTk0Mi1pbWFnZS1rd3Z1bDYwdS5qcGc.jpg',
+    'title' => 'Bathing duck background',
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/hands-baby-8J6SO4AGN0',
+    'source' => 'https://www.rawpixel.com/image/5902820/photo-image-background-public-domain-blue',
   ),
   'category-feeding-accessories' => 
   array (
@@ -1170,11 +1170,11 @@ return array (
   ),
   'category-outdoor-toys' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvc2syNDMzLWltYWdlLWt3dnhjMjFtLmpwZw.jpg',
-    'title' => 'People, human nature scenery photo',
-    'creator' => NULL,
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/5WT72DGOZ9.jpg',
+    'title' => 'Kite Play',
+    'creator' => 'Aaron Burden',
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/5920371/photo-image-public-domain-free',
+    'source' => 'https://stocksnap.io/photo/kite-play-5WT72DGOZ9',
   ),
   'category-dolls-action-figures' => 
   array (
@@ -1194,11 +1194,11 @@ return array (
   ),
   'category-skincare' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/LRSAT4NCLS.jpg',
-    'title' => 'Beauty Skincare',
-    'creator' => 'Authentic Stock',
+    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg2NjY3MjMtaW1hZ2Uta3d5b3lvczYuanBn.jpg',
+    'title' => NULL,
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/beauty-skincare-LRSAT4NCLS',
+    'source' => 'https://www.rawpixel.com/image/5947989/free-public-domain-cc0-photo',
   ),
   'category-haircare' => 
   array (
@@ -1298,19 +1298,19 @@ return array (
   ),
   'category-sportswear' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZmw1MTAyNjE2Nzg0Ny1pbWFnZS1reWJlZWJtbC5qcGc.jpg',
-    'title' => 'Running shoes, footwear & apparel',
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2Zyc3BvcnRfam9nZ2VyX25pa2VfZml0bmVzcy1pbWFnZS1rejJlOHZ4eS5qcGc.jpg',
+    'title' => 'Vintage Nike running shoes grass',
     'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/6042118/photo-image-public-domain-black-person',
+    'source' => 'https://www.rawpixel.com/image/6113275/photo-image-public-domain-free-sport',
   ),
   'category-outdoor-accessories' => 
   array (
-    'url' => 'https://live.staticflickr.com/65535/52184562781_4fd20858a9_b.jpg',
-    'title' => '2022 Earth Connections Camp',
-    'creator' => 'BLMUtah',
-    'license' => 'pdm',
-    'source' => 'https://www.flickr.com/photos/76340031@N02/52184562781',
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/RFPDJILDIV.jpg',
+    'title' => 'Camp Gear',
+    'creator' => 'Design by Matt',
+    'license' => 'cc0',
+    'source' => 'https://stocksnap.io/photo/camp-gear-RFPDJILDIV',
   ),
   'category-cycling-accessories' => 
   array (
@@ -1322,11 +1322,11 @@ return array (
   ),
   'category-exercise-equipment' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/GZ36IBWBDL.jpg',
-    'title' => 'Man Workout',
-    'creator' => 'The Lazy Artist Gallery',
+    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg4MTY2MjUtaW1hZ2Uta3d2eGV0NGkuanBn.jpg',
+    'title' => 'Free gym dumbbell floor photo',
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/man-workout-GZ36IBWBDL',
+    'source' => 'https://www.rawpixel.com/image/5920917/photo-image-public-domain-free-workout',
   ),
   'category-academic-books' => 
   array (
@@ -1346,11 +1346,11 @@ return array (
   ),
   'category-childrens-books' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA5L2xvYzIwMjE3NTYwNTktaW1hZ2UuanBn.jpg',
-    'title' => 'Whimsical wall children\'s reading room',
-    'creator' => 'Carol M Highsmith',
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/5NIQZH26WY.jpg',
+    'title' => 'Still Items',
+    'creator' => 'Hope House Press',
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/8049112/photo-image-person-book-art',
+    'source' => 'https://stocksnap.io/photo/still-items-5NIQZH26WY',
   ),
   'category-office-supplies' => 
   array (
@@ -1394,11 +1394,11 @@ return array (
   ),
   'category-vehicle-care' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg2MjMwMjgtaW1hZ2Uta3d2dmNieDkuanBn.jpg',
-    'title' => 'Free black car washing image',
-    'creator' => NULL,
+    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvYTAxMC1tYXJrdXNzcGlza2UtamFuMTktbXNwXzE4MTJfMTUyNy5qcGc.jpg',
+    'title' => 'Polished vintage orange old timer',
+    'creator' => 'Markus Spiske',
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/5907777/photo-image-public-domain-logo-free',
+    'source' => 'https://www.rawpixel.com/image/600108/car-headlight',
   ),
   'category-automotive-tools' => 
   array (
@@ -1506,11 +1506,11 @@ return array (
   ),
   'home-banner1-2' => 
   array (
-    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/UXKE7VWPCY.jpg',
-    'title' => 'Headphones Music',
-    'creator' => 'JESHOOTS.com',
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/WM2HLLDW0K.jpg',
+    'title' => 'Headphones Audio',
+    'creator' => '%C1lvaro%20Bernal',
     'license' => 'cc0',
-    'source' => 'https://stocksnap.io/photo/headphones-music-UXKE7VWPCY',
+    'source' => 'https://stocksnap.io/photo/headphones-audio-WM2HLLDW0K',
   ),
   'home-banner1-3' => 
   array (
@@ -1530,18 +1530,18 @@ return array (
   ),
   'home-banner2-sm' => 
   array (
-    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTExL2ZsNTE0MTI4MzAyMzMtaW1hZ2UuanBn.jpg',
-    'title' => 'Shop owner holds her COVID-19',
-    'creator' => 'The African Union Mission in Somalia',
+    'url' => 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL3NrNDg3NC1pbWFnZS1rd3Z1andhci5qcGc.jpg',
+    'title' => 'Free close clothes rack image',
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://www.rawpixel.com/image/8708899/photo-image-public-domain-mask-woman',
+    'source' => 'https://www.rawpixel.com/image/5902620/photo-image-public-domain-shirt-fashion',
   ),
   'flash-deal-banner' => 
   array (
-    'url' => 'https://live.staticflickr.com/65535/52500015949_696c8fc526_b.jpg',
-    'title' => 'Holiday Art Sale 2022',
-    'creator' => 'Greenville, NC',
-    'license' => 'pdm',
-    'source' => 'https://www.flickr.com/photos/156869144@N02/52500015949',
+    'url' => 'https://cdn.stocksnap.io/img-thumbs/960w/PXJKQ8OFB8.jpg',
+    'title' => 'Gift Box',
+    'creator' => 'George Dolgikh',
+    'license' => 'cc0',
+    'source' => 'https://stocksnap.io/photo/gift-box-PXJKQ8OFB8',
   ),
 );
