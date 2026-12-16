@@ -1291,7 +1291,16 @@ if (!function_exists('my_asset')) {
             return Storage::disk(config('filesystems.default'))->url($path);
         }
 
-        return app('url')->asset('public/' . $path, $secure);
+        $url = app('url')->asset('public/' . $path, $secure);
+
+        // Browsers keep images for a year (.htaccess), so an upload replaced
+        // under the same name needs a new URL to be fetched again.
+        $file = public_path((string) $path);
+        if (str_starts_with((string) $path, 'uploads/') && is_file($file)) {
+            $url .= '?v=' . filemtime($file);
+        }
+
+        return $url;
     }
 }
 

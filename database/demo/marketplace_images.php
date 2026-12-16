@@ -130,11 +130,11 @@ return array (
   ),
   'product-mixed-dry-fruits' => 
   array (
-    'url' => 'https://live.staticflickr.com/65535/52532718503_7418b53458_b.jpg',
-    'title' => '2022-11-13_18-44-18_JO_Amman_JH',
-    'creator' => 'Juhele_CZ',
+    'url' => 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg3NDUxMzQtaW1hZ2Uta3d5b29tcnouanBn.jpg',
+    'title' => NULL,
+    'creator' => NULL,
     'license' => 'cc0',
-    'source' => 'https://www.flickr.com/photos/96541566@N06/52532718503',
+    'source' => 'https://www.rawpixel.com/image/5945974/free-public-domain-cc0-photo',
   ),
   'product-pumpkin-seeds' => 
   array (
