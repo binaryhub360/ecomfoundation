@@ -25,9 +25,16 @@ trait CreatesApplication
         // any test opens a transaction (DDL would implicitly commit it).
         if (!self::$securityMigrationsApplied) {
             $kernel->call('migrate', ['--path' => 'database/migrations/security', '--force' => true]);
-            $kernel->call('migrate', ['--path' => 'database/migrations/sync', '--force' => true]);
             $kernel->call('migrate', ['--path' => 'database/migrations/checkout', '--force' => true]);
+            // Modules (Modules/*/Database/Migrations), e.g. POS Sync and its Addon Manager row.
+            foreach (glob(__DIR__ . '/../Modules/*/Database/Migrations', GLOB_ONLYDIR) ?: [] as $path) {
+                $kernel->call('migrate', ['--path' => 'Modules/' . basename(dirname($path, 2)) . '/Database/Migrations', '--force' => true]);
+            }
             self::$securityMigrationsApplied = true;
+
+            // Modules decide at boot whether they are active (Addon Manager),
+            // which needs the rows just migrated: boot a fresh application.
+            return $this->createApplication();
         }
 
         return $app;

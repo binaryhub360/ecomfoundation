@@ -196,6 +196,8 @@ return [
         // App\Providers\BroadcastServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
+        // Optional modules in Modules/<Name> (module.json); each switches itself on or off.
+        App\Providers\ModuleServiceProvider::class,
 
         App\Providers\ComposerServiceProvider::class,
 
