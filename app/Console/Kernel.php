@@ -27,11 +27,8 @@ class Kernel extends ConsoleKernel
         // Requires one cron entry on the server:
         //   * * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
 
-        // POS sync bridge.
-        if (config('sync.enabled')) {
-            $schedule->job(new \App\Jobs\DeliverSyncOutbox())->everyMinute();
-            $schedule->command('sync:prune-nonces')->daily();
-        }
+        // Scheduled work of active modules (Modules/*), e.g. POS Sync.
+        \App\Providers\ModuleServiceProvider::defineSchedules($schedule);
 
         // Work through queued jobs (QUEUE_CONNECTION=database). Exits when the
         // queue is empty or after 50 s, so it suits shared hosting without a

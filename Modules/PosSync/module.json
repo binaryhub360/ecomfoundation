@@ -1,0 +1,9 @@
+{
+    "name": "PosSync",
+    "addon": "pos_sync",
+    "description": "Signed sync API (/api/sync/v1) for the UltimatePOS EcomSync module: products, stock, orders, POS sales and customers.",
+    "version": "1.0",
+    "providers": [
+        "Modules\\PosSync\\Providers\\PosSyncServiceProvider"
+    ]
+}
