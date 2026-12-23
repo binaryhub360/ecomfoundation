@@ -1,0 +1,6 @@
+---
+# cPanel > Git Version Control > Deploy HEAD Commit runs this.
+# The checked-out branch (staging or production) decides the site. See deploy/README.md.
+deployment:
+  tasks:
+    - /bin/bash deploy/deploy.sh ecom

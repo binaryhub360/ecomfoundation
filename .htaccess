@@ -8,7 +8,7 @@
     # Security (SEC-16): the project root is the web root, so block every
     # application directory and internal file from direct HTTP access.
     # Only index.php, /public/* assets and uploads remain reachable.
-    RewriteRule ^(app|bootstrap|cgi-bin|config|database|docker|docs|resources|routes|sqlbackups|sqlupdates|storage|temp|tests|updates|vendor)(/|$) - [F,L]
+    RewriteRule ^(app|bootstrap|cgi-bin|config|database|deploy|docker|docs|Modules|resources|routes|sqlbackups|sqlupdates|storage|temp|tests|updates|vendor)(/|$) - [F,L]
     RewriteRule ^public/(logs|download/.*\.php)(/|$) - [F,L]
     RewriteRule (^|/)\.(?!well-known/) - [F,L]
 
