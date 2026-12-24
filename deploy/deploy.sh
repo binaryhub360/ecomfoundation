@@ -26,7 +26,15 @@ case "$BRANCH" in staging|production) ;; *) fail "branch '$BRANCH' is not deploy
 
 mkdir -p "$DEPLOY_HOME/logs" "$DEPLOY_HOME/state"
 chmod 700 "$DEPLOY_HOME"
-exec > >(tee -a "$DEPLOY_HOME/logs/$TARGET-$(date +%Y%m%d-%H%M%S).log") 2>&1
+# Run again with the output going to the screen and a log file. Not with ">(tee ...)":
+# that needs /dev/fd, which some hosting accounts (CloudLinux CageFS) do not have.
+if [ -z "${DEPLOY_LOG:-}" ]; then
+    export DEPLOY_LOG="$DEPLOY_HOME/logs/$TARGET-$(date +%Y%m%d-%H%M%S).log"
+    code=0
+    /bin/bash "$REPO/deploy/deploy.sh" "$@" 2>&1 | tee -a "$DEPLOY_LOG" || code="${PIPESTATUS[0]}"
+    exit "$code"
+fi
+unset DEPLOY_LOG
 
 # ---- settings of this target (kept on the server, not in git) ----
 CONF="$DEPLOY_HOME/$TARGET.conf"
