@@ -109,7 +109,7 @@ finish() {
             say "The site was not changed."
         fi
     fi
-    rm -rf "${TMP:?}" "${APP_DIR:?}/vendor.new"
+    rm -rf "${TMP:?}" "${APP_DIR:?}/vendor.new" "${REPO:?}/vendor"
     rmdir "$LOCK" 2>/dev/null
     exit "$code"
 }
@@ -118,12 +118,48 @@ trap finish EXIT
 say "Deploying $TARGET $(git log -1 --format='%h %s') to $APP_DIR"
 
 # ---- 1. prepare everything while the site keeps running ----
-say "Installing PHP packages"
 export COMPOSER_MEMORY_LIMIT=-1
-"$COMPOSER_BIN" install --no-dev --no-scripts --no-interaction --no-progress --prefer-dist --optimize-autoloader
-[ -f vendor/autoload.php ] || fail "composer did not create vendor/autoload.php"
-rm -rf "${APP_DIR:?}/vendor.new"
-cp -R vendor "$APP_DIR/vendor.new"
+rm -rf "${APP_DIR:?}/vendor.new" "${REPO:?}/vendor"
+
+# Hosting accounts limit the number of files, and the packages are most of them. So packages
+# that the site has already are kept, and new ones are moved there, not copied.
+same_packages() { # exactly the packages and versions of composer.lock, without the development ones
+    [ -f "$APP_DIR/vendor/autoload.php" ] && [ -f "$APP_DIR/vendor/composer/installed.json" ] || return 1
+    "$PHP_BIN" -r '
+        $list = function ($packages) {
+            $list = [];
+            foreach ($packages as $p) { $list[$p["name"]] = $p["version"]." ".($p["dist"]["reference"] ?? $p["source"]["reference"] ?? ""); }
+            ksort($list);
+            return $list;
+        };
+        $lock = json_decode(file_get_contents($argv[1]), true);
+        $site = json_decode(file_get_contents($argv[2]), true);
+        $same = isset($lock["packages"], $site["packages"]) && $list($lock["packages"]) === $list($site["packages"]);
+        echo $same ? "same" : "different";
+    ' composer.lock "$APP_DIR/vendor/composer/installed.json" 2>/dev/null | grep -qx same
+}
+files_left() { { command -v uapi >/dev/null && uapi Quota get_quota_info 2>/dev/null || true; } | sed -nE "s/^ *inodes_remain: *'?([0-9]+).*/\1/p" | head -1; }
+
+NEEDED=500
+KEEP_PACKAGES=no
+if same_packages; then
+    KEEP_PACKAGES=yes
+elif [ -d "$APP_DIR/vendor" ]; then
+    NEEDED=$((NEEDED + $(find "$APP_DIR/vendor" | wc -l)))
+fi
+LEFT="$(files_left)"
+if [ -n "$LEFT" ] && [ "$LEFT" -lt "$NEEDED" ]; then
+    fail "the hosting account can hold only $LEFT more files, but about $NEEDED are needed. Remove files, or ask the host for a higher limit (inodes)."
+fi
+
+if [ "$KEEP_PACKAGES" = yes ]; then
+    say "The PHP packages have not changed"
+else
+    say "Installing PHP packages"
+    "$COMPOSER_BIN" install --no-dev --no-scripts --no-interaction --no-progress --prefer-dist --optimize-autoloader
+    [ -f vendor/autoload.php ] || fail "composer did not create vendor/autoload.php"
+    mv vendor "$APP_DIR/vendor.new"
+fi
 
 PREVIOUS=""
 [ -f "$STATE" ] && PREVIOUS="$(cat "$STATE")"
@@ -145,6 +181,8 @@ done < "$TMP/files"
 while IFS= read -r -d '' f; do
     if [ -e "$APP_DIR/$f" ]; then printf '%s\0' "$f" >> "$TMP/existing"; fi
 done < "$TMP/deleted"
+# The list of classes is made again below, so the backup needs the old one.
+[ "$KEEP_PACKAGES" = no ] || printf 'vendor/autoload.php\0vendor/composer\0' >> "$TMP/existing"
 
 # ---- 2. backup ----
 if [ -f "$APP_DIR/artisan" ]; then
@@ -185,8 +223,12 @@ if [ -s "$TMP/htaccess" ]; then { echo; cat "$TMP/htaccess"; } >> "$APP_DIR/.hta
 while IFS= read -r -d '' f; do rm -f "${APP_DIR:?}/${f:?}"; done < "$TMP/deleted"
 
 rm -rf "${APP_DIR:?}/vendor.previous"
-[ -d "$APP_DIR/vendor" ] && mv "$APP_DIR/vendor" "$APP_DIR/vendor.previous"
-mv "$APP_DIR/vendor.new" "$APP_DIR/vendor"
+if [ "$KEEP_PACKAGES" = yes ]; then
+    (cd "$APP_DIR" && "$COMPOSER_BIN" dump-autoload --no-dev --no-scripts --no-interaction --optimize)
+else
+    [ ! -d "$APP_DIR/vendor" ] || mv "$APP_DIR/vendor" "$APP_DIR/vendor.previous"
+    mv "$APP_DIR/vendor.new" "$APP_DIR/vendor"
+fi
 clear_caches
 
 # ---- 4. database ----

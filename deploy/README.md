@@ -4,6 +4,8 @@ Push to `staging` or `production`, then in cPanel open **Git Version Control > M
 
 `deploy.sh` installs the PHP packages, backs up the code and database, turns on maintenance mode, updates the files, runs the migrations, clears caches and checks that the site answers 200. If a step fails after the site was touched, it puts the previous code back.
 
+Hosting accounts also limit the number of files (inodes). Packages that did not change stay in place, so a normal update adds only a few files. When `composer.lock` changes, the new packages are there next to the old ones for a moment (about 57,000 files). The script checks this first and stops, without touching the site, when the account has no room.
+
 It never changes `.env`, `storage`, existing uploads, `public/assets` or files git does not know. It deletes only files that git removed since the last deploy.
 
 ## One-time setup
